@@ -1,2 +1,4 @@
 trial-data.db
 .venv
+test.py
+__pycache__

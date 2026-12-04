@@ -1,8 +1,8 @@
 # This file is used to load the data in res/cell-count.csv
 
 import sqlite3
-import csv
 from pathlib import Path
+import pandas as pd
 
 
 CSV_FILE_NAME = 'cell-count.csv'
@@ -11,17 +11,18 @@ DB_NAME = 'trial-data.db'
 def make_db(database_name: str, reset: bool=True) -> sqlite3.Connection:
     """Creates a database with the following schema:
     subjects stores (subject (primary key), project, condition, age, sex, treatment, response)
-    samples stores (sample (primary key), subject (foreign key to subjects), sample_type, time_from_treatment_start)
+    sample_meta stores (sample (primary key), subject (foreign key to subjects), sample_type, time_from_treatment_start)
     sample_cell_counts stores (cell_count_id (primary key), sample (foreign key to samples), cell_type, count)
     The only value that can be null is response, and that is if no treatment is given, so I am making everythign NOT NULL.
 
     Args:
-        database_name (str): Name of the database to make
+        database_name (str): Name of the database to make.
         reset (bool, optional): If we want to override a preexisting database. Defaults to True.
 
     Returns:
         sqlite3.Connection: The connection to the database.
     """
+    # First reset the database if need be (should be true for my case here always)
     db_path = Path(database_name)
     if db_path.exists() and reset:
         Path.unlink(db_path)
@@ -29,51 +30,104 @@ def make_db(database_name: str, reset: bool=True) -> sqlite3.Connection:
     connection = sqlite3.connect(db_path)
     cursor = connection.cursor()
 
-    # subjects stores (subject, project, condition, age, sex, treatment, response)
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS subjects (
-            subject TEXT PRIMARY KEY NOT NULL,
-            project TEXT NOT NULL,
-            condition TEXT NOT NULL,
-            age INTEGER NOT NULL,
-            sex TEXT NOT NULL,
-            treatment TEXT NOT NULL,
-            response TEXT
-        )
-    """)
-    # samples stores (sample (primary key), subject (foreign key to subjects), sample_type, time_from_treatment_start)
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS samples (
-            sample TEXT PRIMARY KEY NOT NULL,
-            subject TEXT NOT NULL,
-            sample_type TEXT NOT NULL,
-            time_from_treatment_start INTEGER NOT NULL,
-            FOREIGN KEY (subject) REFERENCES subjects(subject)
-        )
-    """)
-    # sample_cell_counts stores (cell_count_id (primary key), sample (foreign key to samples), cell_type, count)
-    # I make this unique to ensure that no sample can have two cell counts for one cell type
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS sample_cell_counts (
-            cell_count_id INTEGER PRIMARY KEY AUTOINCREMENT,
-            sample TEXT NOT NULL,
-            cell_type TEXT NOT NULL,
-            count INTEGER NOT NULL,
-            FOREIGN KEY (sample) REFERENCES samples(sample),
-            UNIQUE (sample, cell_type)
-        )
-    """)
-    connection.commit()
-    return connection
+    try:
+        # subjects stores (subject, project, condition, age, sex, treatment, response)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS subjects (
+                subject TEXT PRIMARY KEY NOT NULL,
+                project TEXT NOT NULL,
+                condition TEXT NOT NULL,
+                age INTEGER NOT NULL,
+                sex TEXT NOT NULL,
+                treatment TEXT NOT NULL,
+                response TEXT
+            )
+        """)
+        # sample_meta stores (sample (primary key), subject (foreign key to subjects), sample_type, time_from_treatment_start)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS sample_meta (
+                sample TEXT PRIMARY KEY NOT NULL,
+                subject TEXT NOT NULL,
+                sample_type TEXT NOT NULL,
+                time_from_treatment_start INTEGER NOT NULL,
+                FOREIGN KEY (subject) REFERENCES subjects(subject)
+            )
+        """)
+        # sample_cell_counts stores (cell_count_id (primary key), sample (foreign key to sample_meta), cell_type, count)
+        # I make this unique to ensure that no sample can have two cell counts for one cell type
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS sample_cell_counts (
+                cell_count_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                sample TEXT NOT NULL,
+                cell_type TEXT NOT NULL,
+                count INTEGER NOT NULL,
+                FOREIGN KEY (sample) REFERENCES sample_meta(sample),
+                UNIQUE (sample, cell_type)
+            )
+        """)
+        connection.commit()
+        return connection
+    except Exception as e:
+        connection.close()
+        raise e
 
 
 def load_csv_to_db(filename: str, connection: sqlite3.Connection):
-    return
+    """Loads a .csv file into the sqlite3 database in connection.
+
+    Args:
+        filename (str): .csv file to load.
+        connection (sqlite3.Connection): Connection to the sqlite3 database.
+
+    Raises:
+        FileNotFoundError: Raised if the .csv file cannot be found.
+    """
+    # First make sure the csv file exists
+    csv_file = Path(f'res/{filename}')
+    if not csv_file.exists():
+        raise FileNotFoundError(f'The file: {filename} was not found at the path "res/{filename}"!')
+
+    cursor = connection.cursor()
+
+    # First convert the csv file into a Pandas DataFrame so itll be easier to manipulate
+    df = pd.read_csv(csv_file)
+    # Now get just the subject data
+    subjects_data = df[['subject', 'project', 'condition', 'age', 'sex', 'treatment', 'response']].drop_duplicates().values.tolist()
+    cursor.executemany("""
+        INSERT INTO subjects 
+        (subject, project, condition, age, sex, treatment, response)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+    """, subjects_data)
+    
+    # Now get just the sample metadata
+    sample_meta_data = df[['sample', 'subject', 'sample_type', 'time_from_treatment_start']].drop_duplicates().values.tolist()
+    cursor.executemany("""
+        INSERT INTO sample_meta
+        (sample, subject, sample_type, time_from_treatment_start)
+        VALUES (?, ?, ?, ?)
+    """, sample_meta_data)
+
+    # Now we need cell counts for every sample and cell type
+    cell_types = ['b_cell', 'cd8_t_cell', 'cd4_t_cell', 'nk_cell', 'monocyte']
+    for type in cell_types:
+        cell_count_data = df[['sample', type]].rename(columns={'sample': 'sample', type: 'count'})
+        cell_count_data['cell_type'] = type
+        cell_count_data = cell_count_data.values.tolist()
+        cursor.executemany("""
+            INSERT INTO sample_cell_counts
+            (sample, count, cell_type)
+            VALUES (?, ?, ?)
+        """, cell_count_data)
+    connection.commit()
 
 def main():
+    # Make the database and create the connection to it
     connection = make_db(DB_NAME)
-    load_csv_to_db(CSV_FILE_NAME, connection)
-    return
+    # Try to load the csv file to the db
+    try:
+        load_csv_to_db(CSV_FILE_NAME, connection)
+    finally:
+        connection.close()
 
 
 if __name__ == '__main__':

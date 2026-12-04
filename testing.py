@@ -3,15 +3,7 @@ import load_data
 import pandas as pd
 import sqlite3
 
-
-TEST_ROW_IDX = 498
-TEST_SAMPLE = {
-    'sample': 'sample00498',
-    'subject': 'sbj106',
-    'sample_type': 'PBMC',
-    'time_from_treatment_start': 0
-}
-TEST_SUBJECT = {
+TEST_SUBJECT1 = {
     'subject': 'sbj106',
     'project': 'prj1',
     'condition': 'melanoma',
@@ -20,11 +12,34 @@ TEST_SUBJECT = {
     'treatment': 'miraclib',
     'response': 'yes'
 }
-
+TEST_SUBJECT2 = {
+    'subject': 'sbj1059',
+    'project': 'prj1',
+    'condition': 'healthy',
+    'age': 59,
+    'sex': 'M',
+    'treatment': 'none',
+    'response': None
+}
+TEST_SAMPLE_META = {
+    'sample': 'sample00489',
+    'subject': 'sbj1057',
+    'sample_type': 'PBMC',
+    'time_from_treatment_start': 0
+}
+TEST_SAMPLE_CELL_COUNTS = {
+    'sample': 'sample00489',
+    'b_cell': 10756, 
+    'cd8_t_cell': 20758, 
+    'cd4_t_cell': 37886, 
+    'nk_cell': 17573, 
+    'monocyte': 15605
+}
 
 NUM_SAMPLES = 10500
 NUM_SUBJECTS = 3500
 TABLE_NAMES = ['subjects', 'sample_meta', 'sample_cell_counts']
+CELL_TYPES = ['b_cell', 'cd8_t_cell', 'cd4_t_cell', 'nk_cell', 'monocyte']
 
 # This contains all the tests for load_data.py
 class TestsLoadData:
@@ -61,13 +76,28 @@ class TestsLoadData:
         load_data.main()
         connection = sqlite3.connect(load_data.DB_NAME)
 
-        # Check all the lengths
-        test_sbj = TEST_SUBJECT['subject']
+        # Check all values match
+        test_sbj = TEST_SUBJECT1['subject']
         subject_df = pd.read_sql_query(
             f'SELECT * FROM subjects WHERE subject = "{test_sbj}"', connection)
         assert len(subject_df) == 1
-        for key in TEST_SUBJECT.keys():
-            assert subject_df[key][0] == TEST_SUBJECT[key]
+        for key in TEST_SUBJECT1.keys():
+            assert subject_df[key][0] == TEST_SUBJECT1[key]
+
+        connection.close()
+
+    # Check that subject with NULL table values are stored right in the db
+    def test_null_subject_values(self):
+        load_data.main()
+        connection = sqlite3.connect(load_data.DB_NAME)
+
+        # Check all values match
+        test_sbj = TEST_SUBJECT2['subject']
+        subject_df = pd.read_sql_query(
+            f'SELECT * FROM subjects WHERE subject = "{test_sbj}"', connection)
+        assert len(subject_df) == 1
+        for key in TEST_SUBJECT2.keys():
+            assert subject_df[key][0] == TEST_SUBJECT2[key]
 
         connection.close()
 
@@ -76,12 +106,30 @@ class TestsLoadData:
         load_data.main()
         connection = sqlite3.connect(load_data.DB_NAME)
 
-        # Check all the lengths
-        test_sample = TEST_SAMPLE['sample']
+        # Check all values match
+        test_sample = TEST_SAMPLE_META['sample']
         sample_df = pd.read_sql_query(
             f'SELECT * FROM sample_meta WHERE sample = "{test_sample}"', connection)
         assert len(sample_df) == 1
-        for key in TEST_SAMPLE.keys():
-            assert sample_df[key][0] == TEST_SAMPLE[key]
+        for key in TEST_SAMPLE_META.keys():
+            assert sample_df[key][0] == TEST_SAMPLE_META[key]
+
+        connection.close()
+
+    # Check that sample cell count values are stored right in the db
+    def test_sample_cell_counts_values(self):
+        load_data.main()
+        connection = sqlite3.connect(load_data.DB_NAME)
+
+        # Check all values match
+        test_sample = TEST_SAMPLE_CELL_COUNTS['sample']
+        sample_df = pd.read_sql_query(
+            f'SELECT * FROM sample_cell_counts WHERE sample = "{test_sample}"', connection)
+        assert len(sample_df) == 5
+        print(sample_df)
+        for type in CELL_TYPES:
+            sample_df = pd.read_sql_query(
+                f'SELECT * FROM sample_cell_counts WHERE sample = "{test_sample}" AND cell_type = "{type}"', connection)
+            assert sample_df['count'][0] == TEST_SAMPLE_CELL_COUNTS[type]
 
         connection.close()

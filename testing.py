@@ -1,0 +1,87 @@
+import pytest
+import load_data
+import pandas as pd
+import sqlite3
+
+
+TEST_ROW_IDX = 498
+TEST_SAMPLE = {
+    'sample': 'sample00498',
+    'subject': 'sbj106',
+    'sample_type': 'PBMC',
+    'time_from_treatment_start': 0
+}
+TEST_SUBJECT = {
+    'subject': 'sbj106',
+    'project': 'prj1',
+    'condition': 'melanoma',
+    'age': 62,
+    'sex': 'M',
+    'treatment': 'miraclib',
+    'response': 'yes'
+}
+
+
+NUM_SAMPLES = 10500
+NUM_SUBJECTS = 3500
+TABLE_NAMES = ['subjects', 'sample_meta', 'sample_cell_counts']
+
+# This contains all the tests for load_data.py
+class TestsLoadData:
+
+    # Check that all tables are made
+    def test_tables_made(self):
+        load_data.main()
+        connection = sqlite3.connect(load_data.DB_NAME)
+        # Just make sure they aren't empty
+        for name in TABLE_NAMES:
+            df = pd.read_sql_query(f'SELECT * FROM {name}', connection)
+            assert not df.empty
+        connection.close()
+
+    # Check that all tables have the right number of entries
+    def test_table_amts(self):
+        load_data.main()
+        connection = sqlite3.connect(load_data.DB_NAME)
+
+        # Check all the lengths
+        subject_df = pd.read_sql_query('SELECT * FROM subjects', connection)
+        assert len(subject_df) == NUM_SUBJECTS
+
+        sample_meta_df = pd.read_sql_query('SELECT * FROM sample_meta', connection)
+        assert len(sample_meta_df) == NUM_SAMPLES
+
+        sample_cell_counts_df = pd.read_sql_query('SELECT * FROM sample_cell_counts', connection)
+        assert len(sample_cell_counts_df) == 5 * NUM_SAMPLES
+
+        connection.close()
+
+    # Check that subject table values are stored right in the db
+    def test_subject_values(self):
+        load_data.main()
+        connection = sqlite3.connect(load_data.DB_NAME)
+
+        # Check all the lengths
+        test_sbj = TEST_SUBJECT['subject']
+        subject_df = pd.read_sql_query(
+            f'SELECT * FROM subjects WHERE subject = "{test_sbj}"', connection)
+        assert len(subject_df) == 1
+        for key in TEST_SUBJECT.keys():
+            assert subject_df[key][0] == TEST_SUBJECT[key]
+
+        connection.close()
+
+    # Check that sample metadata values are stored right in the db
+    def test_sample_meta_values(self):
+        load_data.main()
+        connection = sqlite3.connect(load_data.DB_NAME)
+
+        # Check all the lengths
+        test_sample = TEST_SAMPLE['sample']
+        sample_df = pd.read_sql_query(
+            f'SELECT * FROM sample_meta WHERE sample = "{test_sample}"', connection)
+        assert len(sample_df) == 1
+        for key in TEST_SAMPLE.keys():
+            assert sample_df[key][0] == TEST_SAMPLE[key]
+
+        connection.close()

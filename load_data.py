@@ -119,14 +119,34 @@ def load_csv_to_db(filename: str, connection: sqlite3.Connection):
         """, cell_count_data)
     connection.commit()
 
-def main():
+def make_and_fill_db(db_name: str, csv_file: str) -> sqlite3.Connection:
+    """Creates the database and fills it from the csv data
+
+    Args:
+        db_name (str): Filename of the database to create and fill.
+        csv_file (str): Filename of the csv file to load.
+
+    Raises:
+        e: Passes forward any exceptions from load_csv_to_db.
+
+    Returns:
+        sqlite3.Connection: The created connection.
+    """
     # Make the database and create the connection to it
     connection = make_db(DB_NAME)
     # Try to load the csv file to the db
     try:
-        load_csv_to_db(CSV_FILE_NAME, connection)
-    finally:
+        load_csv_to_db(csv_file, connection)
+        return connection
+    except Exception as e:
         connection.close()
+        raise e
+
+def main():
+    # Get the connection after making and filling the db
+    connection = make_and_fill_db(DB_NAME, CSV_FILE_NAME)
+    # Close the connection
+    connection.close()
 
 
 if __name__ == '__main__':

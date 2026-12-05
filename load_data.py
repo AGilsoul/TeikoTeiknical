@@ -13,6 +13,8 @@ def make_db(database_name: str, reset: bool=True) -> sqlite3.Connection:
     subjects stores (subject (primary key), project, condition, age, sex, treatment, response)
     sample_meta stores (sample (primary key), subject (foreign key to subjects), sample_type, time_from_treatment_start)
     sample_cell_counts stores (cell_count_id (primary key), sample (foreign key to samples), population, count)
+    stat_tests stores (test_id (primary key), condition, treatment, sample_type)
+    test_results (result_id (primary key), test_id (foreign key), population, p-value, alpha, significant)
     The only value that can be null is response, and that is if no treatment is given, so I am making everythign NOT NULL.
 
     Args:
@@ -63,6 +65,27 @@ def make_db(database_name: str, reset: bool=True) -> sqlite3.Connection:
                 count INTEGER NOT NULL,
                 FOREIGN KEY (sample) REFERENCES sample_meta(sample),
                 UNIQUE (sample, population)
+            )
+        """)
+        # stat_tests stores (test_id (primary key), condition, treatment, sample_type)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS stat_tests (
+                test_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                condition TEXT NOT NULL,
+                treatment TEXT NOT NULL,
+                sample_type TEXT NOT NULL
+            )
+        """)
+        # test_results (result_id (primary key), test_id (foreign key), population, p-value, alpha, significant)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS test_results (
+                result_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                test_id INTEGER NOT NULL,
+                population TEXT NOT NULL,
+                p_value FLOAT NOT NULL,
+                alpha FLOAT NOT NULL,
+                significant INTEGER NOT NULL,
+                FOREIGN KEY (test_id) REFERENCES stat_tests(test_id)
             )
         """)
         connection.commit()

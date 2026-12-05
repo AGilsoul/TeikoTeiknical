@@ -3,8 +3,9 @@ from pathlib import Path
 import pandas as pd
 import matplotlib.pyplot as plt
 
-from data_analysis import cell_prob_mass, collect_stats
+from helpers.data_analysis import cell_prob_mass, u_test, db_store_u_test
 from load_data import make_and_fill_db
+from helpers.subset_analysis import get_baseline_data
 
 from params import DB_NAME, CSV_FILE_NAME
 
@@ -19,7 +20,7 @@ def data_overview(pmf: pd.DataFrame):
     data_overview = pmf[['sample', 'total_count', 'population', 'count', 'percentage']].sort_values(by='sample')
     print(data_overview)
 
-def statistical_analysis(pmf: pd.DataFrame):
+def statistical_analysis(pmf: pd.DataFrame, connection: sqlite3.Connection):
     """This outputs data and plots of the relative frequencies for PBMC samples receiving Miraclib treatment for Melanoma
     and compares responders with non-responders,and shows if there is a significant difference or not.
 
@@ -27,13 +28,17 @@ def statistical_analysis(pmf: pd.DataFrame):
         pmf (pd.DataFrame): Probability mass functions of relative cell frequencies for each sample.
     """
     print('-------------------------------------------')
-    print(f'Statistical Analysis:')
-    print(f' Significant difference between responding and non-responding groups determined with a Mann-Whitney U Test.')
-    print(f' Samples are of type PBMC, taken from Melanoma subjects receiving Miraclib treatment.')
-    print(f' α values adjusted with the Benjamini Hochberg method to account for false positives from consecutive tests.')
-    print(f' Results:')
+    out_str =f'Statistical Analysis:'
+    out_str += f'\n Significant difference between responding and non-responding groups determined with a Mann-Whitney U Test.'
+    out_str += f'\n Samples are of type PBMC, taken from Melanoma subjects receiving Miraclib treatment.'
+    out_str += f'\n α values adjusted with the Benjamini Hochberg method to account for false positives from consecutive tests.'
+    out_str += f'\n Results:'
     # Get the stats
-    u_test_results, yes_pmfs, no_pmfs = collect_stats(pmf)
+    u_test_results, yes_pmfs, no_pmfs = u_test(pmf)
+    
+    # Write the test results to the database
+    db_store_u_test(u_test_results, 'miraclib', 'melanoma', 'PBMC', connection)
+    print(f'U-test results stored in database.')
 
     # Get all subplots, set title
     fig, ax, = plt.subplots(1, len(u_test_results), figsize=(20,5), layout='constrained')
@@ -44,7 +49,7 @@ def statistical_analysis(pmf: pd.DataFrame):
     max_pop_text_len = max([len(pop) for pop in u_test_results.keys()])
     for pop in u_test_results.keys():
         # Also print information on the comparison for the population
-        print(f'  {pop:{max_pop_text_len}} p-value: {u_test_results[pop]['p-value']:.3f}, α: {u_test_results[pop]['crit-value']:.3f}, {'sig. diff (p <= α)' if u_test_results[pop]['significant'] else 'no sig. diff (p > α)'}')
+        out_str += f'\n  {pop:{max_pop_text_len}} p-value: {u_test_results[pop]['p-value']:.3f}, α: {u_test_results[pop]['crit-value']:.3f}, {'sig. diff (p <= α)' if u_test_results[pop]['significant'] else 'no sig. diff (p > α)'}'
 
         # Make the boxplot
         ax[ax_idx].boxplot([yes_pmfs[pop], no_pmfs[pop]], widths=[0.5, 0.5])
@@ -71,10 +76,37 @@ def statistical_analysis(pmf: pd.DataFrame):
         ax_idx += 1
 
     # Now save the plot!
+    print(out_str)
     plot_path = Path('out/rel_freq_boxplots.png')
     plt.savefig(plot_path)
     plt.show()
 
+def data_subset_analysis(connection: sqlite3.Connection) -> str:
+    """Prints out the results of the Data Subset Analysis.
+
+    Args:
+        connection (sqlite3.Connection): Connection to db.
+
+    Returns:
+        str: String containing the results of the Data Subset Analysis
+    """
+    print('-------------------------------------------')
+    out_str = f'Data Subset Analysis:\n All Melanoma PBMC Samples Treated with Miraclib at Baseline:'
+    # Get all the baseline data
+    df, proj_count, resp_count, sex_count = get_baseline_data('melanoma', 'miraclib', 'PBMC', connection)
+    # Now print it all out
+    out_str += f'\n{df}\n Samples per project:'
+
+    for proj in proj_count.index:
+        out_str += f'\n  {proj}: {proj_count[proj]}'
+    out_str += f'\n Samples per response:'
+    for resp in resp_count.index:
+        out_str += f'\n  {resp}: {resp_count[resp]}'
+    out_str += f'\n Samples per sex:'
+    for sex in sex_count.index:
+        out_str += f'\n  {sex}: {sex_count[sex]}'
+    print(out_str)
+    return out_str
 
 def main():
     try:
@@ -88,9 +120,11 @@ def main():
     pmf = cell_prob_mass(connection)
 
     # Run the data overview
-    data_overview(pmf)
+    overview_res = data_overview(pmf)
     # Run the statistical analysis
-    statistical_analysis(pmf)
+    analysis_res = statistical_analysis(pmf, connection)
+
+    subset_res = data_subset_analysis(connection)
     
     connection.close()
     return

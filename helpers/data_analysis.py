@@ -109,7 +109,7 @@ def benjamini_hochberg(u_test_results: dict) -> dict:
         }
     return u_test_results
 
-def collect_stats(pmf: pd.DataFrame) -> tuple:
+def u_test(pmf: pd.DataFrame) -> tuple:
     """Perfoms u tests on the cell count data.
     Performs a u test based on the gathered PMFs to determine if there is a significant difference between yes and no reponses in cell counts for each population.
     Adjusts significance level with benjamini hochberg method.
@@ -137,3 +137,22 @@ def collect_stats(pmf: pd.DataFrame) -> tuple:
 
     
     return u_test_results, pmf_yes, pmf_no
+
+def db_store_u_test(test_res: dict, condition: str, treatment: str, sample_type: str, connection: sqlite3.Connection):
+    # Now get just the sample metadata
+    cursor = connection.cursor()
+    cursor.execute("""
+        INSERT INTO stat_tests
+        (condition, treatment, sample_type)
+        VALUES (?, ?, ?)
+    """, [condition, treatment, sample_type])
+    connection.commit()
+    test_id = cursor.lastrowid
+
+    result_vals = [[test_id, pop, test_res[pop]['p-value'], test_res[pop]['crit-value'], 1 if test_res[pop]['significant'] else 0] for pop in test_res.keys()]
+    cursor.executemany("""
+        INSERT INTO test_results
+            (test_id, population, p_value, alpha, significant)
+            VALUES (?, ?, ?, ?, ?)
+    """, result_vals)
+    connection.commit()

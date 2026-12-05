@@ -7,10 +7,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 from scipy import stats
 
-DB_NAME = 'trial-data.db'
-ALPHA = 0.05
-POPULATIONS = ['b_cell', 'cd8_t_cell', 'cd4_t_cell', 'nk_cell', 'monocyte']
 
+from params import ALPHA, POPULATIONS
 
 
 def cell_prob_mass(connection: sqlite3.Connection) -> pd.DataFrame:
@@ -111,26 +109,24 @@ def benjamini_hochberg(u_test_results: dict) -> dict:
         }
     return u_test_results
 
-def statistical_analysis(connection: sqlite3.Connection) -> tuple:
-    """Perfoms statistical analysis on the cell count data.
-    Gets the probability mass function for each sample.
-    Performs a u test to determine if there is a significant difference between yes and no reponses in cell counts for each population.
+def collect_stats(pmf: pd.DataFrame) -> tuple:
+    """Perfoms u tests on the cell count data.
+    Performs a u test based on the gathered PMFs to determine if there is a significant difference between yes and no reponses in cell counts for each population.
     Adjusts significance level with benjamini hochberg method.
 
     Args:
+        pmf (pd.DataFrame): The probability mass function over population types for each sample gathered
         connection (sqlite3.Connection): Database connection.
 
     Returns:
-        tuple: Returns a dictionary keyed by population for each of the following: u test results, yes response quartiles, no response quartiles.
+        tuple: Returns a dictionary keyed by population for u test results, along with lists of the pmfs for yes and no data for each population
     """
-    # Get the PMFs for each sample
-    pmf = cell_prob_mass(connection)
     # Only get the PMFs for samples where the patient has melanoma, they are treated with miraclib, and the sample type is PBMC
-    pmf = pmf[(pmf['condition'] == 'melanoma') & (pmf['treatment'] == 'miraclib') & (pmf['sample_type'] == 'PBMC')]
+    pmf_filtered = pmf[(pmf['condition'] == 'melanoma') & (pmf['treatment'] == 'miraclib') & (pmf['sample_type'] == 'PBMC')]
 
     # Split the data based population and whether they responded to treatment or not, and get the percentages 
-    pmf_yes = {pop: pmf[(pmf['response'] == 'yes') & (pmf['population'] == pop)]['percentage'] for pop in POPULATIONS}
-    pmf_no = {pop: pmf[(pmf['response'] == 'no') & (pmf['population'] == pop)]['percentage'] for pop in POPULATIONS}
+    pmf_yes = {pop: pmf_filtered[(pmf_filtered['response'] == 'yes') & (pmf_filtered['population'] == pop)]['percentage'] for pop in POPULATIONS}
+    pmf_no = {pop: pmf_filtered[(pmf_filtered['response'] == 'no') & (pmf_filtered['population'] == pop)]['percentage'] for pop in POPULATIONS}
 
     # Data kinda looks normal, one bit looked bimodal though!
     # So I will use a mann whitney u test
@@ -139,16 +135,5 @@ def statistical_analysis(connection: sqlite3.Connection) -> tuple:
     # Now use benjamini hochberg because with multiple u tests, could get false positives
     u_test_results = benjamini_hochberg(u_test_yes_no)
 
-    # Gets the quartiles for each population in the yes and no response categories
-    yes_quartiles = {pop: data.quantile([0, 0.25, 0.5, 0.75, 1]) for pop, data in pmf_yes.items()}
-    no_quartiles = {pop: data.quantile([0, 0.25, 0.5, 0.75, 1]) for pop, data in pmf_no.items()}
     
-    return u_test_results, yes_quartiles, no_quartiles
-
-
-
-
-db_path = Path(DB_NAME)
-connection = sqlite3.connect(db_path)
-statistical_analysis(connection)
-connection.close
+    return u_test_results, pmf_yes, pmf_no

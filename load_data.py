@@ -3,10 +3,10 @@
 import sqlite3
 from pathlib import Path
 import pandas as pd
+import numpy as np
 
 
-CSV_FILE_NAME = 'cell-count.csv'
-DB_NAME = 'trial-data.db'
+from params import DB_NAME, CSV_FILE_NAME
     
 def make_db(database_name: str, reset: bool=True) -> sqlite3.Connection:
     """Creates a database with the following schema:

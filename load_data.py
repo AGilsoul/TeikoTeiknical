@@ -12,7 +12,7 @@ def make_db(database_name: str, reset: bool=True) -> sqlite3.Connection:
     """Creates a database with the following schema:
     subjects stores (subject (primary key), project, condition, age, sex, treatment, response)
     sample_meta stores (sample (primary key), subject (foreign key to subjects), sample_type, time_from_treatment_start)
-    sample_cell_counts stores (cell_count_id (primary key), sample (foreign key to samples), cell_type, count)
+    sample_cell_counts stores (cell_count_id (primary key), sample (foreign key to samples), population, count)
     The only value that can be null is response, and that is if no treatment is given, so I am making everythign NOT NULL.
 
     Args:
@@ -53,16 +53,16 @@ def make_db(database_name: str, reset: bool=True) -> sqlite3.Connection:
                 FOREIGN KEY (subject) REFERENCES subjects(subject)
             )
         """)
-        # sample_cell_counts stores (cell_count_id (primary key), sample (foreign key to sample_meta), cell_type, count)
+        # sample_cell_counts stores (cell_count_id (primary key), sample (foreign key to sample_meta), population, count)
         # I make this unique to ensure that no sample can have two cell counts for one cell type
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS sample_cell_counts (
                 cell_count_id INTEGER PRIMARY KEY AUTOINCREMENT,
                 sample TEXT NOT NULL,
-                cell_type TEXT NOT NULL,
+                population TEXT NOT NULL,
                 count INTEGER NOT NULL,
                 FOREIGN KEY (sample) REFERENCES sample_meta(sample),
-                UNIQUE (sample, cell_type)
+                UNIQUE (sample, population)
             )
         """)
         connection.commit()
@@ -70,7 +70,6 @@ def make_db(database_name: str, reset: bool=True) -> sqlite3.Connection:
     except Exception as e:
         connection.close()
         raise e
-
 
 def load_csv_to_db(filename: str, connection: sqlite3.Connection):
     """Loads a .csv file into the sqlite3 database in connection.
@@ -111,11 +110,11 @@ def load_csv_to_db(filename: str, connection: sqlite3.Connection):
     cell_types = ['b_cell', 'cd8_t_cell', 'cd4_t_cell', 'nk_cell', 'monocyte']
     for type in cell_types:
         cell_count_data = df[['sample', type]].rename(columns={'sample': 'sample', type: 'count'})
-        cell_count_data['cell_type'] = type
+        cell_count_data['population'] = type
         cell_count_data = cell_count_data.values.tolist()
         cursor.executemany("""
             INSERT INTO sample_cell_counts
-            (sample, count, cell_type)
+            (sample, count, population)
             VALUES (?, ?, ?)
         """, cell_count_data)
     connection.commit()

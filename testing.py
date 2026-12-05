@@ -129,7 +129,7 @@ class TestsLoadData:
         print(sample_df)
         for type in CELL_TYPES:
             sample_df = pd.read_sql_query(
-                f'SELECT * FROM sample_cell_counts WHERE sample = "{test_sample}" AND cell_type = "{type}"', connection)
+                f'SELECT * FROM sample_cell_counts WHERE sample = "{test_sample}" AND population = "{type}"', connection)
             assert sample_df['count'][0] == TEST_SAMPLE_CELL_COUNTS[type]
 
         connection.close()

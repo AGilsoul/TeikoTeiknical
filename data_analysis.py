@@ -3,8 +3,11 @@
 import sqlite3
 import pandas as pd
 from pathlib import Path
+import matplotlib.pyplot as plt
 
 DB_NAME = 'trial-data.db'
+POPULATIONS = ['b_cell', 'cd8_t_cell', 'cd4_t_cell', 'nk_cell', 'monocyte']
+
 
 def cell_prob_mass(connection: sqlite3.Connection) -> pd.DataFrame:
     """Returns a data frame containing the probability mass function of cell populations for each sample!
@@ -46,7 +49,37 @@ def cell_prob_mass(connection: sqlite3.Connection) -> pd.DataFrame:
     
     return df
 
+def stat_data(data: pd.Series) -> dict:
+    stats = {
+        'mean': data.mean(), 
+        'quartiles': data.quantile([0, 0.25, 0.5, 0.75, 1]),
+        'variance': data.var()
+    }
+    stats['median'] = stats['quartiles'][0.5]
+    return stats
+
+def statistical_analysis(connection: sqlite3.Connection):
+    pmf = cell_prob_mass(connection)
+    pmf = pmf[(pmf['condition'] == 'melanoma') & (pmf['treatment'] == 'miraclib') & (pmf['sample_type'] == 'PBMC')]
+    
+    pmf_yes = pmf[pmf['response'] == 'yes']
+    pmf_no = pmf[pmf['response'] == 'no']
+
+    yes_stats = {pop: stat_data(pmf_yes[pmf_yes['population'] == pop]['percentage']) for pop in POPULATIONS}
+    no_stats = {pop: stat_data(pmf_yes[pmf_yes['population'] == pop]['percentage']) for pop in POPULATIONS}
+    
+    return 
+    fig, ax = plt.subplots()
+    ax.boxplot([pmf_yes[pmf_yes['population'] == 'b_cell']['percentage'],
+               pmf_no[pmf_no['population'] == 'b_cell']['percentage']])
+
+    plt.show()
+
+    print(yes_quartiles)
+    print(no_quartiles)
+
+
 db_path = Path(DB_NAME)
 connection = sqlite3.connect(db_path)
-cell_prob_mass(connection)
+statistical_analysis(connection)
 connection.close

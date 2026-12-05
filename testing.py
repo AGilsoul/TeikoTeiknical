@@ -39,7 +39,7 @@ TEST_SAMPLE_CELL_COUNTS = {
 NUM_SAMPLES = 10500
 NUM_SUBJECTS = 3500
 TABLE_NAMES = ['subjects', 'sample_meta', 'sample_cell_counts']
-CELL_TYPES = ['b_cell', 'cd8_t_cell', 'cd4_t_cell', 'nk_cell', 'monocyte']
+POPULATIONS = ['b_cell', 'cd8_t_cell', 'cd4_t_cell', 'nk_cell', 'monocyte']
 
 # This contains all the tests for load_data.py
 class TestsLoadData:
@@ -127,7 +127,7 @@ class TestsLoadData:
             f'SELECT * FROM sample_cell_counts WHERE sample = "{test_sample}"', connection)
         assert len(sample_df) == 5
         print(sample_df)
-        for type in CELL_TYPES:
+        for type in POPULATIONS:
             sample_df = pd.read_sql_query(
                 f'SELECT * FROM sample_cell_counts WHERE sample = "{test_sample}" AND population = "{type}"', connection)
             assert sample_df['count'][0] == TEST_SAMPLE_CELL_COUNTS[type]

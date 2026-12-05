@@ -4,28 +4,37 @@ import pandas as pd
 import matplotlib.pyplot as plt
 
 from helpers.data_analysis import cell_prob_mass, u_test, db_store_u_test
-from load_data import make_and_fill_db
 from helpers.subset_analysis import get_baseline_data
+from helpers.file_io import write_str_to_file
+from load_data import make_and_fill_db
+from helpers.params import DB_NAME, CSV_FILE_NAME
 
-from params import DB_NAME, CSV_FILE_NAME
 
-def data_overview(pmf: pd.DataFrame):
+def data_overview(pmf: pd.DataFrame) -> str:
     """Prints out an overview of the data to the console.
 
     Args:
         pmf (pd.DataFrame): DataFrame with PMFs to print out.
+    
+    Returns:
+        str: The output string of the overview.
     """
     print('-------------------------------------------')
-    print(f'Data Overview:')
+    out_str = f'Data Overview:'
     data_overview = pmf[['sample', 'total_count', 'population', 'count', 'percentage']].sort_values(by='sample')
-    print(data_overview)
+    out_str += f'\n{data_overview}'
+    print(out_str)
+    return out_str
 
-def statistical_analysis(pmf: pd.DataFrame, connection: sqlite3.Connection):
+def statistical_analysis(pmf: pd.DataFrame, connection: sqlite3.Connection) -> str:
     """This outputs data and plots of the relative frequencies for PBMC samples receiving Miraclib treatment for Melanoma
     and compares responders with non-responders,and shows if there is a significant difference or not.
 
     Args:
         pmf (pd.DataFrame): Probability mass functions of relative cell frequencies for each sample.
+
+    Returns:
+        str: Summary of the statistical analysis
     """
     print('-------------------------------------------')
     out_str =f'Statistical Analysis:'
@@ -80,6 +89,7 @@ def statistical_analysis(pmf: pd.DataFrame, connection: sqlite3.Connection):
     plot_path = Path('out/rel_freq_boxplots.png')
     plt.savefig(plot_path)
     plt.show()
+    return out_str
 
 def data_subset_analysis(connection: sqlite3.Connection) -> str:
     """Prints out the results of the Data Subset Analysis.
@@ -109,6 +119,9 @@ def data_subset_analysis(connection: sqlite3.Connection) -> str:
     return out_str
 
 def main():
+    # Pandas options for better writing of data to output files
+    pd.set_option('display.max_columns', None)
+    pd.set_option('display.expand_frame_repr', False)
     try:
         connection = make_and_fill_db(DB_NAME, CSV_FILE_NAME)
     except Exception as e:
@@ -121,10 +134,15 @@ def main():
 
     # Run the data overview
     overview_res = data_overview(pmf)
+    write_str_to_file('2 Initial Analysis - Data Overview.txt', overview_res)
+
     # Run the statistical analysis
     analysis_res = statistical_analysis(pmf, connection)
+    write_str_to_file('3 Statistical Analylsis.txt', analysis_res)
 
+    # Run the subset analysis
     subset_res = data_subset_analysis(connection)
+    write_str_to_file('4 Data Subset Analysis.txt', subset_res)
     
     connection.close()
     return

@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 from scipy import stats
 
 
-from params import ALPHA, POPULATIONS
+from helpers.params import ALPHA, POPULATIONS
 
 
 def cell_prob_mass(connection: sqlite3.Connection) -> pd.DataFrame:

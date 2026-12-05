@@ -6,7 +6,7 @@ import pandas as pd
 import numpy as np
 
 
-from params import DB_NAME, CSV_FILE_NAME
+from helpers.params import DB_NAME, CSV_FILE_NAME
     
 def make_db(database_name: str, reset: bool=True) -> sqlite3.Connection:
     """Creates a database with the following schema:

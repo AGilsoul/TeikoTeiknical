@@ -3,3 +3,4 @@ trial-data.db
 test.py
 __pycache__
 .pytest_cache
+out/*

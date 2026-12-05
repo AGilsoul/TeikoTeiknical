@@ -1,3 +1,5 @@
+# This file is used for text file IO
+
 from pathlib import Path
 
 def write_str_to_file(filename: str, str_to_write: str):

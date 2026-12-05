@@ -1,3 +1,5 @@
+# This file contains tests to make sure I don't break anything as I go
+
 import pytest
 import load_data
 import pandas as pd

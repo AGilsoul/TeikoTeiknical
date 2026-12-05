@@ -1,3 +1,5 @@
+# This file runs all the parts in order, and writes the outputs to files
+
 import sqlite3
 from pathlib import Path
 import pandas as pd

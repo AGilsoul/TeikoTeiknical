@@ -1,3 +1,5 @@
+# This file contains common constants used by files
+
 CSV_FILE_NAME = 'cell-count.csv'
 DB_NAME = 'trial-data.db'
 

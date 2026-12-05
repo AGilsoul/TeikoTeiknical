@@ -88,7 +88,6 @@ def statistical_analysis(pmf: pd.DataFrame, connection: sqlite3.Connection) -> s
     print(out_str)
     plot_path = Path('out/rel_freq_boxplots.png')
     plt.savefig(plot_path)
-    plt.show()
     return out_str
 
 def data_subset_analysis(connection: sqlite3.Connection) -> str:

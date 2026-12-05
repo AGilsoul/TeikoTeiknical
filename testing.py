@@ -2,6 +2,7 @@ import pytest
 import load_data
 import pandas as pd
 import sqlite3
+from helpers.data_analysis import cell_prob_mass
 
 TEST_SUBJECT1 = {
     'subject': 'sbj106',
@@ -33,7 +34,8 @@ TEST_SAMPLE_CELL_COUNTS = {
     'cd8_t_cell': 20758, 
     'cd4_t_cell': 37886, 
     'nk_cell': 17573, 
-    'monocyte': 15605
+    'monocyte': 15605,
+    'total_count': 102578
 }
 
 NUM_SAMPLES = 10500
@@ -43,7 +45,6 @@ POPULATIONS = ['b_cell', 'cd8_t_cell', 'cd4_t_cell', 'nk_cell', 'monocyte']
 
 # This contains all the tests for load_data.py
 class TestsLoadData:
-
     # Check that all tables are made
     def test_tables_made(self):
         load_data.main()
@@ -133,3 +134,23 @@ class TestsLoadData:
             assert sample_df['count'][0] == TEST_SAMPLE_CELL_COUNTS[type]
 
         connection.close()
+
+# Contains tests for data_analysis.py
+class TestDataAnalysis:
+
+    # Ensures that the pmf data is calculated and gathered correctly
+    def test_pmf(self):
+        load_data.main()
+        connection = sqlite3.connect(load_data.DB_NAME)
+
+        # Get the PMF data, sort by sample
+        pmf = cell_prob_mass(connection)
+        pmf = pmf[pmf['sample'] == TEST_SAMPLE_CELL_COUNTS['sample']]
+        # Now check that total counts, population counts, and percentages are correct
+        for pop in POPULATIONS:
+            assert pmf[pmf['population'] == pop]['total_count'].values[0] == TEST_SAMPLE_CELL_COUNTS['total_count']
+            assert pmf[pmf['population'] == pop]['count'].values[0] == TEST_SAMPLE_CELL_COUNTS[pop]
+            assert round(pmf[pmf['population'] == pop]['percentage'].values[0], 2) == round(TEST_SAMPLE_CELL_COUNTS[pop] / TEST_SAMPLE_CELL_COUNTS['total_count'] * 100, 2)
+
+        connection.close()
+

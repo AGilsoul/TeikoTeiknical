@@ -51,23 +51,6 @@ def cell_prob_mass(connection: sqlite3.Connection) -> pd.DataFrame:
     
     return df
 
-def stat_data(data: pd.Series) -> dict:
-    """Returns a dictionary containing mean, median, variance, and quartiles for a Pandas Series.
-
-    Args:
-        data (pd.Series): Series to compute statistics of.
-
-    Returns:
-        dict: Statistics of data.
-    """
-    stats = {
-        'mean': data.mean(), 
-        'quartiles': data.quantile([0, 0.25, 0.5, 0.75, 1]),
-        'variance': data.var(),
-        'median': data.median(),
-        'size': len(data)
-    }
-    return stats
 
 def benjamini_hochberg(u_test_results: dict) -> dict:
     """Determines significance of each test with the benjamini hochberg method.

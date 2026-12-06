@@ -13,6 +13,7 @@ if not db_path.exists():
     raise FileNotFoundError('Database not found, need to run "make pipeline" to view data analysis.')
     
 connection = sqlite3.connect(db_path)
+connection.execute("PRAGMA foreign_keys = ON")
 
 st.write('# 2 - Data Overview')
 
@@ -32,3 +33,5 @@ pmf = cell_prob_mass(connection)
 pmf = pmf[['sample', 'total_count', 'population', 'count', 'percentage']]
 
 st.dataframe(pmf)
+
+connection.close()

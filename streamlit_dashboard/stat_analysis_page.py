@@ -3,7 +3,7 @@ import pandas as pd
 import sqlite3
 from pathlib import Path
 
-from helpers.params import DB_NAME, NUM_PLOT_DISP_COLUMNS
+from helpers.params import DB_NAME, NUM_PLOT_DISP_COLUMNS, POPULATIONS
 from helpers.data_analysis import cell_prob_mass
 
 st.set_page_config(layout="wide")
@@ -13,6 +13,8 @@ if not db_path.exists():
     raise FileNotFoundError('Database not found, need to run "make pipeline" to view data analysis.')
     
 connection = sqlite3.connect(db_path)
+connection.execute("PRAGMA foreign_keys = ON")
+
 
 st.write('# 3 - Statistical Analysis')
 
@@ -36,19 +38,28 @@ st.markdown(
 """
 )
 
-plot_folder = Path('out/rel_freq_plots')
 
-if not plot_folder.exists():
-    raise FileNotFoundError('Relative frequency plot folder not found, need to run "make pipeline" to view data analysis.')
+test_indices = list(range(len(POPULATIONS)))
 
-plot_folder_files = sorted([str(f) for f in plot_folder.iterdir() if f.is_file()])
-plot_files = [f for f in plot_folder_files if 'rel_freq' in f and '.png' in f]
+test_results = pd.read_sql_query(
+    f"""
+SELECT plot_path FROM test_results
+WHERE test_id IN ({', '.join(str(idx) for idx in test_indices)}) 
+""", connection
+)
 
-if len(plot_files) == 0:
-    raise FileNotFoundError('No relative frequency plots found, need to run "make pipeline" to view data analysis.')
+print(test_results)
 
-cols = st.columns(NUM_PLOT_DISP_COLUMNS)
 
-for plot_idx in range(len(plot_files)):
-    with cols[plot_idx % NUM_PLOT_DISP_COLUMNS]:
-        st.image(plot_files[plot_idx])
+# plot_folder_files = sorted([str(f) for f in plot_folder.iterdir() if f.is_file()])
+# plot_files = [f for f in plot_folder_files if 'rel_freq' in f and '.png' in f]
+
+# if len(plot_files) == 0:
+#     raise FileNotFoundError('No relative frequency plots found, need to run "make pipeline" to view data analysis.')
+
+# cols = st.columns(NUM_PLOT_DISP_COLUMNS)
+
+# for plot_idx in range(len(plot_files)):
+#     with cols[plot_idx % NUM_PLOT_DISP_COLUMNS]:
+#         st.image(plot_files[plot_idx])
+connection.close()

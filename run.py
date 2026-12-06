@@ -8,6 +8,7 @@ import matplotlib.pyplot as plt
 from helpers.data_analysis import cell_prob_mass, u_test, db_store_u_test
 from helpers.subset_analysis import get_baseline_data
 from helpers.file_io import write_str_to_file
+from helpers.make_boxplot import make_boxplot
 from load_data import make_and_fill_db
 from helpers.params import DB_NAME, CSV_FILE_NAME, POPULATIONS
 
@@ -47,7 +48,6 @@ def statistical_analysis(pmf: pd.DataFrame, connection: sqlite3.Connection) -> s
     out_str += f'\n α values adjusted with the Benjamini Hochberg method to account for false positives from consecutive tests.'
     out_str += f'\n Results:'
 
-
     # Only get the PMFs for samples where the patient has melanoma, they are treated with miraclib, and the sample type is PBMC
     pmf_filtered = pmf[(pmf['condition'] == 'melanoma') & (pmf['treatment'] == 'miraclib') & (pmf['sample_type'] == 'PBMC') & (pmf['time_from_treatment_start'] == 0)]
 
@@ -59,42 +59,24 @@ def statistical_analysis(pmf: pd.DataFrame, connection: sqlite3.Connection) -> s
     u_test_results = u_test(pmf_yes, pmf_no)
     u_test_plot_files = {}
 
+    # For formatting the text file output
+    max_pop_text_len = max([len(pop) for pop in POPULATIONS])
+
     # For every population, make the a boxplot of responding and non-responding groups
-    max_pop_text_len = max([len(pop) for pop in u_test_results.keys()])
-    plot_idx = 0
-    for pop in u_test_results.keys():
+    for pop in sorted(POPULATIONS, key=lambda x: u_test_results[x]['index']):
         # Also print information on the comparison for the population
-        out_str += f'\n  {pop:{max_pop_text_len}} p-value: {u_test_results[pop]['p-value']:.3f}, α: {u_test_results[pop]['crit-value']:.3f}, {'sig. diff (p <= α)' if u_test_results[pop]['significant'] else 'no sig. diff (p > α)'}'
+        out_str += f'\n  {pop:{max_pop_text_len}} p-value: {u_test_results[pop]["p-value"]:.3f}, α: {u_test_results[pop]["crit-value"]:.3f}, {'sig. diff (p <= α)' if u_test_results[pop]["significant"] else 'no sig. diff (p > α)'}'
 
-        plt.title('Relative Frequency Boxplots of Responders vs Non-responders for Cell Population Types\nFor Miraclib Treatment of Melanoma From PBMC Samples at Baseline (t=0)\nBenjamini-Hochberg Adjusted α for False Discovery')
+        plot_path = Path(f'out/rel_freq_plots/rel_freq_{u_test_results[pop]['index']}_{pop}_boxplots.png')
         # Make the boxplot
-        plt.boxplot([pmf_yes[pop], pmf_no[pop]], widths=[0.5, 0.5], tick_labels=['Responding', 'Non-responding'])
-        # Labeling 
-        plt.title(f'{pop} Relative Frequency')
-        plt.ylabel('Percentage')
-        # Show the critical value, p value, and significance of each population comparison
-        plt.text(0.5, 0.935, 
-                    f'BH α: {u_test_results[pop]['crit-value']:.3f}\np-value: {u_test_results[pop]['p-value']:.3f}',
-                    ha='center', va='center', 
-                    verticalalignment='top',
-                    horizontalalignment='right',
-                    transform=plt.gca().transAxes,
-                    bbox=dict(
-                        facecolor='white',
-                        edgecolor='black',
-                        alpha=0.25
-                    ))
-        plt.text(0.5, 0.6,
-                    f'{'Significant difference\n(p <= α)' if u_test_results[pop]['significant'] else 'No significant difference\n(p > α)'}',
-                    ha='center', va='center',
-                    transform=plt.gca().transAxes)
+        make_boxplot(pmf_yes[pop], pmf_no[pop], 'Responding', 'Non-responding',
+            f'{pop} relative frequency in PBMC samples from Melanoma patients treated with Miraclib',
+            'Percentage', f'BH α: {u_test_results[pop]["crit-value"]:.3f}\np-value: {u_test_results[pop]["p-value"]:.3f}',
+            f'{"Significant difference\n(p <= α)" if u_test_results[pop]["significant"] else "No significant difference\n(p > α)"}',
+            plot_path)
 
-        # Now save the plot!
-        plot_path = Path(f'out/rel_freq_plots/rel_freq_{plot_idx}_{pop}_boxplots.png')
+        # Set the plot file for pop so we can store the location in the db
         u_test_plot_files[pop] = str(plot_path)
-        plt.savefig(plot_path, dpi=300)
-        plt.clf()
-        plot_idx += 1
 
     # Write the test results to the database
     db_store_u_test(u_test_results, u_test_plot_files, 'miraclib', 'melanoma', 'PBMC', {pop: (len(pmf_yes[pop]), len(pmf_no[pop])) for pop in POPULATIONS}, connection)
@@ -131,6 +113,26 @@ def data_subset_analysis(connection: sqlite3.Connection) -> str:
     print(out_str)
     return out_str
 
+def avg_b_cell_query(connection: sqlite3.Connection) -> str:
+    # Gets b cell counts for all melanoma males at baseline time
+    df = pd.read_sql_query(
+        """
+        SELECT DISTINCT
+            sample_cell_counts.count
+        FROM sample_cell_counts
+        INNER JOIN sample_meta on sample_meta.sample = sample_cell_counts.sample
+        INNER JOIN subjects on subjects.subject = sample_meta.subject
+        WHERE subjects.sex = 'M' AND subjects.condition = 'melanoma' AND sample_meta.time_from_treatment_start = 0 AND sample_cell_counts.population = 'b_cell' AND subjects.response = 'yes'
+        """, 
+        connection)
+
+    print('-------------------------------------------')
+    out_str = 'AVERAGE B-CELL QUERY:'
+    out_str += f'\n Average B-Cell count at time since treatment = 0 for all Melanoma males of all sample and treatment types:'
+    out_str += f'\n {df['count'].mean():.2f}'
+    print(out_str)
+    return out_str
+
 def main():
     # Pandas options for better writing of data to output files
     pd.set_option('display.max_columns', None)
@@ -161,6 +163,11 @@ def main():
     print(f'\nRUNNING SUBSET ANALYSIS...\n')
     subset_res = data_subset_analysis(connection)
     write_str_to_file('4 Data Subset Analysis.txt', subset_res)
+
+    # Run the average B-cell query
+    print(f'\nRUNNING AVERAGE B-CELL QUERY...\n')
+    avg_res = avg_b_cell_query(connection)
+    write_str_to_file('Avg B-Cell Query.txt', avg_res)
 
     print(f'\nDONE, CLOSING CONNECTION TO DATABASE')
     connection.close()

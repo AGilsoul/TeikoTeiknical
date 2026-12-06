@@ -131,7 +131,9 @@ def db_store_u_test(test_res: dict, plot_files: dict, condition: str, treatment:
     test_id = 0
     # Do this for every population
     # Easier to determine test_id this way by executing one at a time
-    for pop in POPULATIONS:
+    # I sort by index just so it isn't weird and p-values aren't in order, I like the way it looks like that
+    for pop in sorted(POPULATIONS, key=lambda pop: test_res[pop]['index']):
+        # Insert test overview into db
         cursor.execute("""
             INSERT INTO stat_tests
             (test_id, condition, treatment, sample_type, population)
@@ -139,6 +141,7 @@ def db_store_u_test(test_res: dict, plot_files: dict, condition: str, treatment:
         """, [test_id, condition, treatment, sample_type, pop])
         connection.commit()
 
+        # Insert the test results into the db
         result_vals = [test_id, n[pop][0], n[pop][1], test_res[pop]['p-value'], test_res[pop]['crit-value'], 1 if test_res[pop]['significant'] else 0, plot_files[pop]]
         cursor.execute("""
             INSERT INTO test_results

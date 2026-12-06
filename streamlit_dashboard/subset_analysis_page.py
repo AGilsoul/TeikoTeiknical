@@ -13,6 +13,8 @@ if not db_path.exists():
     raise FileNotFoundError('Database not found, need to run "make pipeline" to view data analysis.')
     
 connection = sqlite3.connect(db_path)
+connection.execute("PRAGMA foreign_keys = ON")
+
 
 st.write('# 4 - Data Subset Analysis')
 
@@ -37,3 +39,5 @@ st.subheader('Subjet Counts Responding vs Non-responding')
 st.dataframe(pd.DataFrame(subjects_per_response))
 st.subheader('Subject Counts Male vs Female')
 st.dataframe(pd.DataFrame(subjects_per_sex))
+
+connection.close()

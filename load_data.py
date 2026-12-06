@@ -14,8 +14,8 @@ def make_db(database_name: str, reset: bool=True) -> sqlite3.Connection:
     sample_meta stores (sample (primary key), subject (foreign key to subjects), sample_type, time_from_treatment_start)
     sample_cell_counts stores (cell_count_id (primary key), sample (foreign key to samples), population, count)
         this is another table because it allows for an arbitrary number of populations, as opposed to a column for each population
-    stat_tests stores (test_id (primary key), condition, treatment, sample_type)
-    test_results (result_id (primary key), test_id (foreign key), population, p-value, alpha, significant)
+    stat_tests stores (test_id (primary key), condition, treatment, sample_type, population)
+    test_results (result_id (primary key), test_id (foreign key), n1, n2, p-value, alpha, significant, plot_path)
     The only value that can be null is response, and that is if no treatment is given, so I am making everythign NOT NULL.
 
     Args:
@@ -31,6 +31,7 @@ def make_db(database_name: str, reset: bool=True) -> sqlite3.Connection:
         Path.unlink(db_path)
     
     connection = sqlite3.connect(db_path)
+    connection.execute("PRAGMA foreign_keys = ON")
     cursor = connection.cursor()
 
     try:
@@ -68,7 +69,7 @@ def make_db(database_name: str, reset: bool=True) -> sqlite3.Connection:
                 UNIQUE (sample, population)
             )
         """)
-        # stat_tests stores (test_id (primary key), condition, treatment, sample_type)
+        # stat_tests stores (test_id (primary key), condition, treatment, sample_type, population)
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS stat_tests (
                 test_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -78,7 +79,7 @@ def make_db(database_name: str, reset: bool=True) -> sqlite3.Connection:
                 population TEXT NOT NULL
             )
         """)
-        # test_results (result_id (primary key), test_id (foreign key), population, p-value, alpha, significant)
+        # test_results (result_id (primary key), test_id (foreign key), n1, n2, p-value, alpha, significant, plot_path)
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS test_results (
                 result_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -160,7 +161,7 @@ def make_and_fill_db(db_name: str, csv_file: str) -> sqlite3.Connection:
         sqlite3.Connection: The created connection.
     """
     # Make the database and create the connection to it
-    connection = make_db(DB_NAME)
+    connection = make_db(db_name)
     # Try to load the csv file to the db
     try:
         load_csv_to_db(csv_file, connection)

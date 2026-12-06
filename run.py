@@ -38,6 +38,7 @@ def statistical_analysis(pmf: pd.DataFrame, connection: sqlite3.Connection) -> s
     Returns:
         str: Summary of the statistical analysis
     """
+    
     print('-------------------------------------------')
     out_str =f'Statistical Analysis:'
     out_str += f'\n Significant difference between responding and non-responding groups determined with a Mann-Whitney U Test.'
@@ -56,10 +57,7 @@ def statistical_analysis(pmf: pd.DataFrame, connection: sqlite3.Connection) -> s
     
     # Get the stats
     u_test_results = u_test(pmf_yes, pmf_no)
-    
-    # Write the test results to the database
-    db_store_u_test(u_test_results, 'miraclib', 'melanoma', 'PBMC', len(pmf_yes[POPULATIONS[0]]), len(pmf_no[POPULATIONS[0]]), connection)
-    print(f'U-test results stored in database.')
+    u_test_plot_files = {}
 
     # For every population, make the a boxplot of responding and non-responding groups
     max_pop_text_len = max([len(pop) for pop in u_test_results.keys()])
@@ -93,9 +91,14 @@ def statistical_analysis(pmf: pd.DataFrame, connection: sqlite3.Connection) -> s
 
         # Now save the plot!
         plot_path = Path(f'out/rel_freq_plots/rel_freq_{plot_idx}_{pop}_boxplots.png')
+        u_test_plot_files[pop] = str(plot_path)
         plt.savefig(plot_path, dpi=300)
         plt.clf()
         plot_idx += 1
+
+    # Write the test results to the database
+    db_store_u_test(u_test_results, u_test_plot_files, 'miraclib', 'melanoma', 'PBMC', {pop: (len(pmf_yes[pop]), len(pmf_no[pop])) for pop in POPULATIONS}, connection)
+    print(f'U-test results stored in database.')
 
     out_str += f'\n Saved plots to out/rel_freq_plots'
     print(out_str)

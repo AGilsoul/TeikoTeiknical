@@ -75,8 +75,7 @@ def make_db(database_name: str, reset: bool=True) -> sqlite3.Connection:
                 condition TEXT NOT NULL,
                 treatment TEXT NOT NULL,
                 sample_type TEXT NOT NULL,
-                n1 INTEGER NOT NULL,
-                n2 INTEGER NOT NULL
+                population TEXT NOT NULL
             )
         """)
         # test_results (result_id (primary key), test_id (foreign key), population, p-value, alpha, significant)
@@ -84,10 +83,12 @@ def make_db(database_name: str, reset: bool=True) -> sqlite3.Connection:
             CREATE TABLE IF NOT EXISTS test_results (
                 result_id INTEGER PRIMARY KEY AUTOINCREMENT,
                 test_id INTEGER NOT NULL,
-                population TEXT NOT NULL,
+                n1 INTERGER NOT NULL,
+                n2 INTERGER NOT NULL,
                 p_value FLOAT NOT NULL,
                 alpha FLOAT NOT NULL,
                 significant INTEGER NOT NULL,
+                plot_path TEXT NOT NULL,
                 FOREIGN KEY (test_id) REFERENCES stat_tests(test_id)
             )
         """)

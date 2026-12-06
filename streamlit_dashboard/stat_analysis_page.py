@@ -39,10 +39,13 @@ st.markdown(
 plot_folder = Path('out/rel_freq_plots')
 
 if not plot_folder.exists():
-    raise FileNotFoundError('Relative frequency plot not found, need to run "make pipeline" to view data analysis.')
+    raise FileNotFoundError('Relative frequency plot folder not found, need to run "make pipeline" to view data analysis.')
 
-plot_folder_files = [str(f) for f in plot_folder.iterdir() if f.is_file()]
+plot_folder_files = sorted([str(f) for f in plot_folder.iterdir() if f.is_file()])
 plot_files = [f for f in plot_folder_files if 'rel_freq' in f and '.png' in f]
+
+if len(plot_files) == 0:
+    raise FileNotFoundError('No relative frequency plots found, need to run "make pipeline" to view data analysis.')
 
 cols = st.columns(NUM_PLOT_DISP_COLUMNS)
 

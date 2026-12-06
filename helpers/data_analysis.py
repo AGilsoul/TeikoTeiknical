@@ -88,7 +88,8 @@ def benjamini_hochberg(u_test_results: dict) -> dict:
         u_test_results[pop] = {
             'p-value': p_value,
             'crit-value': crit_value,
-            'significant': i < index + 1
+            'significant': i < index + 1,
+            'index': i
         }
     return u_test_results
 
@@ -113,21 +114,37 @@ def u_test(pmf_1: dict, pmf_2: dict) -> dict:
     
     return u_test_results
 
-def db_store_u_test(test_res: dict, condition: str, treatment: str, sample_type: str, n1: int, n2: int, connection: sqlite3.Connection):
-    # Now get just the sample metadata
-    cursor = connection.cursor()
-    cursor.execute("""
-        INSERT INTO stat_tests
-        (condition, treatment, sample_type, n1, n2)
-        VALUES (?, ?, ?, ?, ?)
-    """, [condition, treatment, sample_type, n1, n2])
-    connection.commit()
-    test_id = cursor.lastrowid
+def db_store_u_test(test_res: dict, plot_files: dict, condition: str, treatment: str, sample_type: str, n: dict, connection: sqlite3.Connection):
+    """Stores a collection of U tests split by population into the databse.
 
-    result_vals = [[test_id, pop, test_res[pop]['p-value'], test_res[pop]['crit-value'], 1 if test_res[pop]['significant'] else 0] for pop in test_res.keys()]
-    cursor.executemany("""
-        INSERT INTO test_results
-            (test_id, population, p_value, alpha, significant)
+    Args:
+        test_res (dict): Test results from U test.
+        plot_files (dict): Output plot file locations.
+        condition (str): Condition of subjects.
+        treatment (str): Treatment applied to subjects.
+        sample_type (str): Type of sample.
+        n (dict): Number of datapoints for each test for each group (responding vs not responding)
+        connection (sqlite3.Connection): Database connection.
+    """
+    cursor = connection.cursor()
+    
+    test_id = 0
+    # Do this for every population
+    # Easier to determine test_id this way by executing one at a time
+    for pop in POPULATIONS:
+        cursor.execute("""
+            INSERT INTO stat_tests
+            (test_id, condition, treatment, sample_type, population)
             VALUES (?, ?, ?, ?, ?)
-    """, result_vals)
-    connection.commit()
+        """, [test_id, condition, treatment, sample_type, pop])
+        connection.commit()
+
+        result_vals = [test_id, n[pop][0], n[pop][1], test_res[pop]['p-value'], test_res[pop]['crit-value'], 1 if test_res[pop]['significant'] else 0, plot_files[pop]]
+        cursor.execute("""
+            INSERT INTO test_results
+                (test_id,n1, n2, p_value, alpha, significant, plot_path)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+        """, result_vals)
+        connection.commit()
+        test_id += 1
+    

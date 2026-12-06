@@ -42,11 +42,13 @@ def statistical_analysis(pmf: pd.DataFrame, connection: sqlite3.Connection) -> s
     out_str =f'Statistical Analysis:'
     out_str += f'\n Significant difference between responding and non-responding groups determined with a Mann-Whitney U Test.'
     out_str += f'\n Samples are of type PBMC, taken from Melanoma subjects receiving Miraclib treatment.'
+    out_str += f'\n Samples are at baseline time (t=0), because the aim is to predict response to treatment.'
     out_str += f'\n α values adjusted with the Benjamini Hochberg method to account for false positives from consecutive tests.'
     out_str += f'\n Results:'
-    
+
+
     # Only get the PMFs for samples where the patient has melanoma, they are treated with miraclib, and the sample type is PBMC
-    pmf_filtered = pmf[(pmf['condition'] == 'melanoma') & (pmf['treatment'] == 'miraclib') & (pmf['sample_type'] == 'PBMC')]
+    pmf_filtered = pmf[(pmf['condition'] == 'melanoma') & (pmf['treatment'] == 'miraclib') & (pmf['sample_type'] == 'PBMC') & (pmf['time_from_treatment_start'] == 0)]
 
     # Split the data based population and whether they responded to treatment or not, and get the percentages 
     pmf_yes = {pop: pmf_filtered[(pmf_filtered['response'] == 'yes') & (pmf_filtered['population'] == pop)]['percentage'] for pop in POPULATIONS}
@@ -56,48 +58,47 @@ def statistical_analysis(pmf: pd.DataFrame, connection: sqlite3.Connection) -> s
     u_test_results = u_test(pmf_yes, pmf_no)
     
     # Write the test results to the database
-    db_store_u_test(u_test_results, 'miraclib', 'melanoma', 'PBMC', connection)
+    db_store_u_test(u_test_results, 'miraclib', 'melanoma', 'PBMC', len(pmf_yes[POPULATIONS[0]]), len(pmf_no[POPULATIONS[0]]), connection)
     print(f'U-test results stored in database.')
 
-    # Get all subplots, set title
-    fig, ax, = plt.subplots(1, len(u_test_results), figsize=(20,5), layout='constrained')
-    fig.suptitle('Relative Frequency Boxplots of Responders vs Non-responders for Cell Population Types\nFor Miraclib Treatment of Melanoma From PBMC Samples\nBenjamini-Hochberg Adjusted α for False Discovery')
-
-    # For every population, make the subplot comparing boxplots of responding and non-responding groups
-    ax_idx = 0
+    # For every population, make the a boxplot of responding and non-responding groups
     max_pop_text_len = max([len(pop) for pop in u_test_results.keys()])
+    plot_idx = 0
     for pop in u_test_results.keys():
         # Also print information on the comparison for the population
         out_str += f'\n  {pop:{max_pop_text_len}} p-value: {u_test_results[pop]['p-value']:.3f}, α: {u_test_results[pop]['crit-value']:.3f}, {'sig. diff (p <= α)' if u_test_results[pop]['significant'] else 'no sig. diff (p > α)'}'
 
+        plt.title('Relative Frequency Boxplots of Responders vs Non-responders for Cell Population Types\nFor Miraclib Treatment of Melanoma From PBMC Samples at Baseline (t=0)\nBenjamini-Hochberg Adjusted α for False Discovery')
         # Make the boxplot
-        ax[ax_idx].boxplot([pmf_yes[pop], pmf_no[pop]], widths=[0.5, 0.5])
+        plt.boxplot([pmf_yes[pop], pmf_no[pop]], widths=[0.5, 0.5], tick_labels=['Responding', 'Non-responding'])
         # Labeling 
-        ax[ax_idx].set_title(f'{pop} rel. freq.')
-        ax[ax_idx].set_xticklabels(['Responding', 'Non-responding'])
-        ax[ax_idx].set_ylabel('Percentage')
+        plt.title(f'{pop} Relative Frequency')
+        plt.ylabel('Percentage')
         # Show the critical value, p value, and significance of each population comparison
-        ax[ax_idx].text(0.5, 0.935, 
-                        f'BH α: {u_test_results[pop]['crit-value']:.3f}\np-value: {u_test_results[pop]['p-value']:.3f}',
-                        ha='center', va='center', 
-                        verticalalignment='top',
-                        horizontalalignment='right',
-                        transform=ax[ax_idx].transAxes,
-                        bbox=dict(
-                            facecolor='white',
-                            edgecolor='black',
-                            alpha=0.25
-                        ))
-        ax[ax_idx].text(0.5, 0.6,
-                        f'{'Sig. diff\n(p <= α)' if u_test_results[pop]['significant'] else 'No sig. diff\n(p > α)'}',
-                        ha='center', va='center',
-                        transform=ax[ax_idx].transAxes)
-        ax_idx += 1
+        plt.text(0.5, 0.935, 
+                    f'BH α: {u_test_results[pop]['crit-value']:.3f}\np-value: {u_test_results[pop]['p-value']:.3f}',
+                    ha='center', va='center', 
+                    verticalalignment='top',
+                    horizontalalignment='right',
+                    transform=plt.gca().transAxes,
+                    bbox=dict(
+                        facecolor='white',
+                        edgecolor='black',
+                        alpha=0.25
+                    ))
+        plt.text(0.5, 0.6,
+                    f'{'Significant difference\n(p <= α)' if u_test_results[pop]['significant'] else 'No significant difference\n(p > α)'}',
+                    ha='center', va='center',
+                    transform=plt.gca().transAxes)
 
-    # Now save the plot!
+        # Now save the plot!
+        plot_path = Path(f'out/rel_freq_plots/rel_freq_{plot_idx}_{pop}_boxplots.png')
+        plt.savefig(plot_path, dpi=300)
+        plt.clf()
+        plot_idx += 1
+
+    out_str += f'\n Saved plots to out/rel_freq_plots'
     print(out_str)
-    plot_path = Path('out/rel_freq_boxplots.png')
-    plt.savefig(plot_path)
     return out_str
 
 def data_subset_analysis(connection: sqlite3.Connection) -> str:
@@ -118,10 +119,10 @@ def data_subset_analysis(connection: sqlite3.Connection) -> str:
 
     for proj in proj_count.index:
         out_str += f'\n  {proj}: {proj_count[proj]}'
-    out_str += f'\n Samples per response:'
+    out_str += f'\n Subjects per response:'
     for resp in resp_count.index:
         out_str += f'\n  {resp}: {resp_count[resp]}'
-    out_str += f'\n Samples per sex:'
+    out_str += f'\n Subjects per sex:'
     for sex in sex_count.index:
         out_str += f'\n  {sex}: {sex_count[sex]}'
     print(out_str)
@@ -131,6 +132,7 @@ def main():
     # Pandas options for better writing of data to output files
     pd.set_option('display.max_columns', None)
     pd.set_option('display.expand_frame_repr', False)
+    print(f'\nINITIALIZING AND FILLING DATABASE...\n')
     try:
         connection = make_and_fill_db(DB_NAME, CSV_FILE_NAME)
     except Exception as e:
@@ -138,21 +140,26 @@ def main():
         print(f'Failed to make database with exception: {e}')
         return
 
+    print(f'\nCALCULATING PROBABILITY MASS FUNCTION FOR ALL SAMPLES...\n')
     # Get the PMFs for each sample
     pmf = cell_prob_mass(connection)
 
     # Run the data overview
+    print(f'\nBUILDING DATA OVERVIEW...\n')
     overview_res = data_overview(pmf)
     write_str_to_file('2 Initial Analysis - Data Overview.txt', overview_res)
 
     # Run the statistical analysis
+    print(f'\nRUNNING STATISTICAL ANALYSIS...\n')
     analysis_res = statistical_analysis(pmf, connection)
     write_str_to_file('3 Statistical Analylsis.txt', analysis_res)
 
     # Run the subset analysis
+    print(f'\nRUNNING SUBSET ANALYSIS...\n')
     subset_res = data_subset_analysis(connection)
     write_str_to_file('4 Data Subset Analysis.txt', subset_res)
-    
+
+    print(f'\nDONE, CLOSING CONNECTION TO DATABASE')
     connection.close()
     return
 

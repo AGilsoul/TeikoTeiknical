@@ -74,7 +74,9 @@ def make_db(database_name: str, reset: bool=True) -> sqlite3.Connection:
                 test_id INTEGER PRIMARY KEY AUTOINCREMENT,
                 condition TEXT NOT NULL,
                 treatment TEXT NOT NULL,
-                sample_type TEXT NOT NULL
+                sample_type TEXT NOT NULL,
+                n1 INTEGER NOT NULL,
+                n2 INTEGER NOT NULL
             )
         """)
         # test_results (result_id (primary key), test_id (foreign key), population, p-value, alpha, significant)

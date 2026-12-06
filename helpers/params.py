@@ -5,3 +5,5 @@ DB_NAME = 'trial-data.db'
 
 ALPHA = 0.05
 POPULATIONS = ['b_cell', 'cd8_t_cell', 'cd4_t_cell', 'nk_cell', 'monocyte']
+
+NUM_PLOT_DISP_COLUMNS = 2

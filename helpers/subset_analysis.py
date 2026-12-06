@@ -28,9 +28,7 @@ def get_baseline_data(condition: str, treatment: str, sample_type: str, connecti
     df = pd.read_sql_query(
         f"""
         SELECT 
-            sample_cell_counts.sample, 
-            sample_cell_counts.population, 
-            sample_cell_counts.count,
+            sample_meta.sample, 
             sample_meta.subject,
             subjects.project,
             subjects.condition,
@@ -40,13 +38,11 @@ def get_baseline_data(condition: str, treatment: str, sample_type: str, connecti
             subjects.response,
             sample_meta.sample_type,
             sample_meta.time_from_treatment_start
-        FROM sample_cell_counts
-        INNER JOIN sample_meta on sample_cell_counts.sample = sample_meta.sample
+        FROM sample_meta
         INNER JOIN subjects on sample_meta.subject = subjects.subject
         WHERE subjects.condition = '{condition}' AND sample_meta.sample_type = '{sample_type}' AND sample_meta.time_from_treatment_start = 0 AND subjects.treatment = '{treatment}'
         """, 
         connection)
-
     project_counts = df.value_counts('project')
     # Don't need to check for null response here, because all subjects were treated with miraclib
     response_counts = df.value_counts('response')

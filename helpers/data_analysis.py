@@ -113,14 +113,14 @@ def u_test(pmf_1: dict, pmf_2: dict) -> dict:
     
     return u_test_results
 
-def db_store_u_test(test_res: dict, condition: str, treatment: str, sample_type: str, connection: sqlite3.Connection):
+def db_store_u_test(test_res: dict, condition: str, treatment: str, sample_type: str, n1: int, n2: int, connection: sqlite3.Connection):
     # Now get just the sample metadata
     cursor = connection.cursor()
     cursor.execute("""
         INSERT INTO stat_tests
-        (condition, treatment, sample_type)
-        VALUES (?, ?, ?)
-    """, [condition, treatment, sample_type])
+        (condition, treatment, sample_type, n1, n2)
+        VALUES (?, ?, ?, ?, ?)
+    """, [condition, treatment, sample_type, n1, n2])
     connection.commit()
     test_id = cursor.lastrowid
 

@@ -92,34 +92,26 @@ def benjamini_hochberg(u_test_results: dict) -> dict:
         }
     return u_test_results
 
-def u_test(pmf: pd.DataFrame) -> tuple:
-    """Perfoms u tests on the cell count data.
-    Performs a u test based on the gathered PMFs to determine if there is a significant difference between yes and no reponses in cell counts for each population.
+def u_test(pmf_1: dict, pmf_2: dict) -> dict:
+    """Performs a u test based on the gathered PMFs to determine if there is a significant difference between them.
     Adjusts significance level with benjamini hochberg method.
 
     Args:
-        pmf (pd.DataFrame): The probability mass function over population types for each sample gathered
-        connection (sqlite3.Connection): Database connection.
+        pmf_1 (pd.DataFrame): The probability mass function for the first dataset.
+        pmf_2 (pd.DataFrame): The probability mass function for the second dataset.
 
     Returns:
-        tuple: Returns a dictionary keyed by population for u test results, along with lists of the pmfs for yes and no data for each population
+        dict: Returns a dictionary keyed by population for u test results.
     """
-    # Only get the PMFs for samples where the patient has melanoma, they are treated with miraclib, and the sample type is PBMC
-    pmf_filtered = pmf[(pmf['condition'] == 'melanoma') & (pmf['treatment'] == 'miraclib') & (pmf['sample_type'] == 'PBMC')]
-
-    # Split the data based population and whether they responded to treatment or not, and get the percentages 
-    pmf_yes = {pop: pmf_filtered[(pmf_filtered['response'] == 'yes') & (pmf_filtered['population'] == pop)]['percentage'] for pop in POPULATIONS}
-    pmf_no = {pop: pmf_filtered[(pmf_filtered['response'] == 'no') & (pmf_filtered['population'] == pop)]['percentage'] for pop in POPULATIONS}
-
+    
     # Data kinda looks normal, one bit looked bimodal though!
     # So I will use a mann whitney u test
-    u_test_yes_no = {pop: stats.mannwhitneyu(pmf_yes[pop], pmf_no[pop], alternative='two-sided') for pop in POPULATIONS}
+    u_test_stats = {key: stats.mannwhitneyu(pmf_1[key], pmf_2[key], alternative='two-sided') for key in pmf_1.keys()}
 
     # Now use benjamini hochberg because with multiple u tests, could get false positives
-    u_test_results = benjamini_hochberg(u_test_yes_no)
-
+    u_test_results = benjamini_hochberg(u_test_stats)
     
-    return u_test_results, pmf_yes, pmf_no
+    return u_test_results
 
 def db_store_u_test(test_res: dict, condition: str, treatment: str, sample_type: str, connection: sqlite3.Connection):
     # Now get just the sample metadata

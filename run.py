@@ -9,7 +9,7 @@ from helpers.data_analysis import cell_prob_mass, u_test, db_store_u_test
 from helpers.subset_analysis import get_baseline_data
 from helpers.file_io import write_str_to_file
 from load_data import make_and_fill_db
-from helpers.params import DB_NAME, CSV_FILE_NAME
+from helpers.params import DB_NAME, CSV_FILE_NAME, POPULATIONS
 
 
 def data_overview(pmf: pd.DataFrame) -> str:
@@ -44,8 +44,16 @@ def statistical_analysis(pmf: pd.DataFrame, connection: sqlite3.Connection) -> s
     out_str += f'\n Samples are of type PBMC, taken from Melanoma subjects receiving Miraclib treatment.'
     out_str += f'\n α values adjusted with the Benjamini Hochberg method to account for false positives from consecutive tests.'
     out_str += f'\n Results:'
+    
+    # Only get the PMFs for samples where the patient has melanoma, they are treated with miraclib, and the sample type is PBMC
+    pmf_filtered = pmf[(pmf['condition'] == 'melanoma') & (pmf['treatment'] == 'miraclib') & (pmf['sample_type'] == 'PBMC')]
+
+    # Split the data based population and whether they responded to treatment or not, and get the percentages 
+    pmf_yes = {pop: pmf_filtered[(pmf_filtered['response'] == 'yes') & (pmf_filtered['population'] == pop)]['percentage'] for pop in POPULATIONS}
+    pmf_no = {pop: pmf_filtered[(pmf_filtered['response'] == 'no') & (pmf_filtered['population'] == pop)]['percentage'] for pop in POPULATIONS}
+    
     # Get the stats
-    u_test_results, yes_pmfs, no_pmfs = u_test(pmf)
+    u_test_results = u_test(pmf_yes, pmf_no)
     
     # Write the test results to the database
     db_store_u_test(u_test_results, 'miraclib', 'melanoma', 'PBMC', connection)
@@ -63,7 +71,7 @@ def statistical_analysis(pmf: pd.DataFrame, connection: sqlite3.Connection) -> s
         out_str += f'\n  {pop:{max_pop_text_len}} p-value: {u_test_results[pop]['p-value']:.3f}, α: {u_test_results[pop]['crit-value']:.3f}, {'sig. diff (p <= α)' if u_test_results[pop]['significant'] else 'no sig. diff (p > α)'}'
 
         # Make the boxplot
-        ax[ax_idx].boxplot([yes_pmfs[pop], no_pmfs[pop]], widths=[0.5, 0.5])
+        ax[ax_idx].boxplot([pmf_yes[pop], pmf_no[pop]], widths=[0.5, 0.5])
         # Labeling 
         ax[ax_idx].set_title(f'{pop} rel. freq.')
         ax[ax_idx].set_xticklabels(['Responding', 'Non-responding'])

@@ -13,6 +13,7 @@ def make_db(database_name: str, reset: bool=True) -> sqlite3.Connection:
     subjects stores (subject (primary key), project, condition, age, sex, treatment, response)
     sample_meta stores (sample (primary key), subject (foreign key to subjects), sample_type, time_from_treatment_start)
     sample_cell_counts stores (cell_count_id (primary key), sample (foreign key to samples), population, count)
+        this is another table because it allows for an arbitrary number of populations, as opposed to a column for each population
     stat_tests stores (test_id (primary key), condition, treatment, sample_type)
     test_results (result_id (primary key), test_id (foreign key), population, p-value, alpha, significant)
     The only value that can be null is response, and that is if no treatment is given, so I am making everythign NOT NULL.

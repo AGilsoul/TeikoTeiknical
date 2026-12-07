@@ -146,12 +146,21 @@ def main():
     pd.set_option('display.max_columns', None)
     pd.set_option('display.expand_frame_repr', False)
     print(f'\nINITIALIZING AND FILLING DATABASE...\n')
+
     try:
         connection = make_and_fill_db(DB_NAME, CSV_FILE_NAME)
     except Exception as e:
         # Don't need to close the connection here cus it is closed in make_and_fill_db in case of errors
         print(f'Failed to make database with exception: {e}')
         return
+
+    # Now make sure output folders exist, if not, make them
+    out_folder = Path('out')
+    if not out_folder.exists():
+        out_folder.mkdir()
+    plot_folder = Path('out/rel_freq_plots')
+    if not plot_folder.exists():
+        plot_folder.mkdir()
 
     print(f'\nCALCULATING PROBABILITY MASS FUNCTION FOR ALL SAMPLES...\n')
     # Get the PMFs for each sample

@@ -1,4 +1,5 @@
 # Teiko Teiknical Bob Loblaw Clinical Trial Data Analysis
+##[Usage Instruction](#usage-instructions) | [Pipeline Outputs](#pipeline-outputs) | [Dashboard Usage](#dashboard-usage) | [Statistical Analysis Details](#statistical-analysis-details) | [Subset Analysis Details](#subset-analysis-details) | [Repository Structure](#repository-structure) | [Database Design](#database-design)
 ### Brief Overview:
 This repo contains the code required to run the Teiko Teiknical Bob Loblaw Clinical Trial Data Analysis in GitHub Codespaces. It can create a trial-data.db database from the given .csv file, run a data pipeline to perform analyses on the data, and it can display a dashboard for viewing of the data, with pages corresponding to parts 2-4.
 ## Usage Instructions
@@ -22,18 +23,20 @@ I added tests to make sure code didn't break as I go, and also as some quick che
 ```
 make test
 ```
+
 ## Pipeline Outputs
-All outputs are stored in the `out` folder.
-### 2 Initial Analysis - Data Overview.txt
+### trial-data.db
+This is the actual database based on the schema detailed at the bottom of the README, created from functions in load_data.py based on data in res/cell-count.csv
+### out/2 Initial Analysis - Data Overview.txt
 This file contains a brief summary the data, with relative frequencies for each sample included.
-### 3 Statistical Analysis.txt
+### out/3 Statistical Analysis.txt
 This file contains the results of the statistical analysis, along with a brief description of the methods uses.
-### 4 Data Subset Analysis.txt
+### out/4 Data Subset Analysis.txt
 This file contains a brief summary of the Melanoma PBMC samples treated with Miraclib at baseline.
 It also details the number of samples per project, number of subjects who responded/didn't respond, and number of subjects per sex.
-### Avg B-Cell Query.txt
+### out/Avg B-Cell Query.txt
 This file displays the average number of b-cells in samples at baseline taken from all melanoma males who responded to treatment.
-### rel_freq_plots
+### out/rel_freq_plots
 This folder stores all boxplots, representing the results of the U tests performed in the statistical analysis.
 
 ## Dashboard Usage
@@ -69,6 +72,34 @@ The subset analysis also answers questions about the subset:
 - How many samples belong to each project.
 - How many subjects are responders and non-responders.
 - How many subjects are male and female.
+
+## Repository Structure
+```
+.
+├── Makefile
+├── README.md
+├── helpers
+│   ├── data_analysis.py
+│   ├── file_io.py
+│   ├── make_boxplot.py
+│   ├── params.py
+│   └── subset_analysis.py
+├── load_data.py
+├── out
+│   └── rel_freq_plots
+├── requirements.txt
+├── res
+│   ├── SchemaDiagram.png
+│   └── cell-count.csv
+├── run.py
+├── streamlit_dashboard.py
+├── streamlit_dashboard_helpers
+│   ├── data_overview_page.py
+│   ├── homepage.py
+│   ├── stat_analysis_page.py
+│   └── subset_analysis_page.py
+└── testing.py
+```
 
 
 ## Database Design

@@ -10,7 +10,7 @@ st.set_page_config(layout="wide")
 
 db_path = Path(DB_NAME)
 if not db_path.exists():
-    raise FileNotFoundError('Database not found, need to run "make pipeline" to view data analysis.')
+    st.error('Database not found, need to run "make pipeline" to view data analysis.')
     
 connection = sqlite3.connect(db_path)
 connection.execute("PRAGMA foreign_keys = ON")

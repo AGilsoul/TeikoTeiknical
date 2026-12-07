@@ -10,7 +10,7 @@ st.set_page_config(layout="wide")
 
 db_path = Path(DB_NAME)
 if not db_path.exists():
-    raise FileNotFoundError('Database not found, need to run "make pipeline" to view data analysis.')
+    st.error('Database not found, need to run "make pipeline" to view data analysis.')
     
 connection = sqlite3.connect(db_path)
 connection.execute("PRAGMA foreign_keys = ON")
@@ -49,14 +49,14 @@ WHERE test_id IN ({', '.join(str(idx) for idx in test_indices)})
 )['plot_path'].tolist()
 
 if len(plot_paths) == 0:
-    raise FileNotFoundError('No relative frequency plots found, need to run "make pipeline" to view data analysis.')
+    st.error('No relative frequency plots found, need to run "make pipeline" to view data analysis.')
 
 cols = st.columns(NUM_PLOT_DISP_COLUMNS)
 
 for plot_idx in range(len(plot_paths)):
     path = Path(plot_paths[plot_idx])
     if not path.exists():
-        raise FileNotFoundError('Missing relative frequency plot, need to run "make pipeline" to view data analysis.')
+        st.error('Missing relative frequency plot, need to run "make pipeline" to view data analysis.')
     with cols[plot_idx % NUM_PLOT_DISP_COLUMNS]:
         st.image(plot_paths[plot_idx])
 

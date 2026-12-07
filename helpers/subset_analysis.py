@@ -43,6 +43,7 @@ def get_baseline_data(condition: str, treatment: str, sample_type: str, connecti
         WHERE subjects.condition = '{condition}' AND sample_meta.sample_type = '{sample_type}' AND sample_meta.time_from_treatment_start = 0 AND subjects.treatment = '{treatment}'
         """, 
         connection)
+    # The number of samples and subjects here is the same because we take one sample per subject at time 0
     project_counts = df.value_counts('project')
     # Don't need to check for null response here, because all subjects were treated with miraclib
     response_counts = df.value_counts('response')

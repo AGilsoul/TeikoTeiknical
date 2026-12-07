@@ -21,7 +21,8 @@ def main():
     st.write('# 4 - Data Subset Analysis')
 
     st.markdown(
-    """This is a data subset analysis to understand early treatment effects.
+    """
+    This is a data subset analysis to understand early treatment effects.
     - First displayed is a subset table containing all Melanoma PBMC samples at baseline (time from treatment start = 0)
     - All of the samples are from patients being treated wtih Miraclib.
     - Below the first table are statistic tables

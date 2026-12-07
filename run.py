@@ -174,7 +174,7 @@ def main():
     # Run the statistical analysis
     print(f'\nRUNNING STATISTICAL ANALYSIS...\n')
     analysis_res = statistical_analysis(pmf, connection)
-    write_str_to_file('3 Statistical Analylsis.txt', analysis_res)
+    write_str_to_file('3 Statistical Analysis.txt', analysis_res)
 
     # Run the subset analysis
     print(f'\nRUNNING SUBSET ANALYSIS...\n')

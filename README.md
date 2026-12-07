@@ -1,5 +1,5 @@
 # Teiko Teiknical Bob Loblaw Clinical Trial Data Analysis
-##[Usage Instruction](#usage-instructions) | [Pipeline Outputs](#pipeline-outputs) | [Dashboard Usage](#dashboard-usage) | [Statistical Analysis Details](#statistical-analysis-details) | [Subset Analysis Details](#subset-analysis-details) | [Repository Structure](#repository-structure) | [Database Design](#database-design)
+## [Usage Instruction](#usage-instructions) | [Pipeline Outputs](#pipeline-outputs) | [Dashboard Usage](#dashboard-usage) | [Statistical Analysis Details](#statistical-analysis-details) | [Subset Analysis Details](#subset-analysis-details) | [Repository Structure](#repository-structure) | [Database Design](#database-design)
 ### Brief Overview:
 This repo contains the code required to run the Teiko Teiknical Bob Loblaw Clinical Trial Data Analysis in GitHub Codespaces. It can create a trial-data.db database from the given .csv file, run a data pipeline to perform analyses on the data, and it can display a dashboard for viewing of the data, with pages corresponding to parts 2-4.
 ## Usage Instructions

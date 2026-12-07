@@ -125,7 +125,7 @@ def avg_b_cell_query(connection: sqlite3.Connection) -> str:
     # Gets b cell counts for all melanoma males at baseline time
     df = pd.read_sql_query(
         """
-        SELECT DISTINCT
+        SELECT
             sample_cell_counts.count
         FROM sample_cell_counts
         INNER JOIN sample_meta on sample_meta.sample = sample_cell_counts.sample

@@ -7,4 +7,4 @@ pipeline: run.py
 	python ./run.py
 
 dashboard: streamlit_dashboard.py
-	streamlit run ./streamlit_dashboard.py --server.headless true
+	streamlit run ./streamlit_dashboard/streamlit_dashboard.py --server.headless true

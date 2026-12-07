@@ -9,8 +9,8 @@ from helpers.data_analysis import cell_prob_mass, u_test, db_store_u_test
 from helpers.subset_analysis import get_baseline_data
 from helpers.file_io import write_str_to_file
 from helpers.make_boxplot import make_boxplot
-from load_data import make_and_fill_db
 from helpers.params import DB_NAME, CSV_FILE_NAME, POPULATIONS
+from load_data import make_and_fill_db
 
 
 def data_overview(pmf: pd.DataFrame) -> str:

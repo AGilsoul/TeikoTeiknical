@@ -2,11 +2,10 @@
 
 import sqlite3
 import pandas as pd
-from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
+from pathlib import Path
 from scipy import stats
-
 
 from helpers.params import ALPHA, POPULATIONS
 

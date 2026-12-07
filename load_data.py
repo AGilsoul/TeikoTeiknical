@@ -1,12 +1,12 @@
 # This file is used to load the data in res/cell-count.csv
 
 import sqlite3
-from pathlib import Path
 import pandas as pd
 import numpy as np
-
+from pathlib import Path
 
 from helpers.params import DB_NAME, CSV_FILE_NAME
+
     
 def make_db(database_name: str, reset: bool=True) -> sqlite3.Connection:
     """Creates a database with the following schema:

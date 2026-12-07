@@ -4,7 +4,9 @@ import pytest
 import load_data
 import pandas as pd
 import sqlite3
+
 from helpers.data_analysis import cell_prob_mass, u_test
+
 
 TEST_SUBJECT1 = {
     'subject': 'sbj106',

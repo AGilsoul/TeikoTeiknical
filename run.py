@@ -65,14 +65,14 @@ def statistical_analysis(pmf: pd.DataFrame, connection: sqlite3.Connection) -> s
     # For every population, make the a boxplot of responding and non-responding groups
     for pop in sorted(POPULATIONS, key=lambda x: u_test_results[x]['index']):
         # Also print information on the comparison for the population
-        out_str += f'\n  {pop:{max_pop_text_len}} p-value: {u_test_results[pop]["p-value"]:.3f}, α: {u_test_results[pop]["crit-value"]:.3f}, {'sig. diff (p <= α)' if u_test_results[pop]["significant"] else 'no sig. diff (p > α)'}'
+        out_str += f'\n  {pop:{max_pop_text_len}} p-value: {u_test_results[pop]["p-value"]:.3f}, α: {u_test_results[pop]["crit-value"]:.3f}, {'sig. diff (p <= α)' if u_test_results[pop]["significant"] else 'no sig. diff supported (p > α)'}'
 
         plot_path = Path(f'out/rel_freq_plots/rel_freq_{u_test_results[pop]['index']}_{pop}_boxplots.png')
         # Make the boxplot
         make_boxplot(pmf_yes[pop], pmf_no[pop], 'Responding', 'Non-responding',
             f'{pop} relative frequency in PBMC samples from Melanoma patients treated with Miraclib',
             'Percentage', f'BH α: {u_test_results[pop]["crit-value"]:.3f}\np-value: {u_test_results[pop]["p-value"]:.3f}',
-            f'{"Significant difference\n(p <= α)" if u_test_results[pop]["significant"] else "No significant difference\n(p > α)"}',
+            f'{"Significant difference\n(p <= α)" if u_test_results[pop]["significant"] else "No significant\ndifference supported\n(p > α)"}',
             plot_path)
 
         # Set the plot file for pop so we can store the location in the db
@@ -114,6 +114,14 @@ def data_subset_analysis(connection: sqlite3.Connection) -> str:
     return out_str
 
 def avg_b_cell_query(connection: sqlite3.Connection) -> str:
+    """Computes the average B-cell count for all responding melanoma males at baseline time.
+
+    Args:
+        connection (sqlite3.Connection): Database connection.
+
+    Returns:
+        str: Summary of the query.
+    """
     # Gets b cell counts for all melanoma males at baseline time
     df = pd.read_sql_query(
         """

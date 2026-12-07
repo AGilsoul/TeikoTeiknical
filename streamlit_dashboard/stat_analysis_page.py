@@ -31,7 +31,7 @@ st.markdown(
  - As a result, each test shows a different value of α as intended with Benjamini-Hochberg.
 \n## Analysis Conclusions:
  - We fail to reject the null hypothesis. For all immune cell populations, the p-value of the statistic test was greater than α.
- - At this point, there isn't evidence to say there is a significant difference between responders and non-responders.
+ - At this point, there isn't evidence to say there is a significant difference between responders and non-responders in any immune cell population.
 \n## Plot Overview:
  - The boxplots shown in these figures take data from the relative frequencies for each immune cell population.
  - Each figure compares the relative frequency boxplots of subjects who responded to treatment vs those who didn't.
@@ -41,25 +41,23 @@ st.markdown(
 
 test_indices = list(range(len(POPULATIONS)))
 
-test_results = pd.read_sql_query(
+plot_paths = pd.read_sql_query(
     f"""
 SELECT plot_path FROM test_results
 WHERE test_id IN ({', '.join(str(idx) for idx in test_indices)}) 
 """, connection
-)
+)['plot_path'].tolist()
 
-print(test_results)
+if len(plot_paths) == 0:
+    raise FileNotFoundError('No relative frequency plots found, need to run "make pipeline" to view data analysis.')
 
+cols = st.columns(NUM_PLOT_DISP_COLUMNS)
 
-# plot_folder_files = sorted([str(f) for f in plot_folder.iterdir() if f.is_file()])
-# plot_files = [f for f in plot_folder_files if 'rel_freq' in f and '.png' in f]
+for plot_idx in range(len(plot_paths)):
+    path = Path(plot_paths[plot_idx])
+    if not path.exists():
+        raise FileNotFoundError('Missing relative frequency plot, need to run "make pipeline" to view data analysis.')
+    with cols[plot_idx % NUM_PLOT_DISP_COLUMNS]:
+        st.image(plot_paths[plot_idx])
 
-# if len(plot_files) == 0:
-#     raise FileNotFoundError('No relative frequency plots found, need to run "make pipeline" to view data analysis.')
-
-# cols = st.columns(NUM_PLOT_DISP_COLUMNS)
-
-# for plot_idx in range(len(plot_files)):
-#     with cols[plot_idx % NUM_PLOT_DISP_COLUMNS]:
-#         st.image(plot_files[plot_idx])
 connection.close()

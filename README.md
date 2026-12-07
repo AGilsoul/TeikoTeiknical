@@ -17,7 +17,11 @@ This command starts the dashboard, and provides a link to it in the terminal.
 ```
 make dashboard
 ```
-
+### Extra: Testing
+I added tests to make sure code didn't break as I go, and also as some quick checks at the end to make sure certain things worked as I expected they would. They can be run with the following commands.
+```
+make test
+```
 ## Pipeline Outputs
 All outputs are stored in the `out` folder.
 ### 2 Initial Analysis - Data Overview.txt

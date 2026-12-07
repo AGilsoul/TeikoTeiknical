@@ -24,7 +24,7 @@ def get_baseline_data(condition: str, treatment: str, sample_type: str, connecti
     # Big and Ugly
     # This gets all information pertaining to each sample and population
     # Gets the subject and their info, along with sample metadata
-    # Only gets melanoma PBMC samples at baseline treated with miraclib
+    # Only gets responding melanoma PBMC samples at baseline treated with miraclib
     df = pd.read_sql_query(
         f"""
         SELECT 

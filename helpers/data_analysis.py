@@ -19,7 +19,6 @@ def cell_prob_mass(connection: sqlite3.Connection) -> pd.DataFrame:
     Returns:
         pd.DataFrame: Dataframe containing, for each sample and population, all information pertaining to the sample and the subject  
     """
-    # Big and Ugly
     # This gets all information pertaining to each sample and population
     # Gets the subject and their info, along with sample metadata
     df = pd.read_sql_query(
@@ -46,7 +45,7 @@ def cell_prob_mass(connection: sqlite3.Connection) -> pd.DataFrame:
 
     # Set the percentage by diving the count divided by the total count, multiplied by 100
     # axis=1 applies this to each row
-    df['percentage'] = df.apply(lambda x: x['count'] / x['total_count'] * 100, axis=1)
+    df['percentage'] = df['count'] / df['total_count'] * 100
     
     return df
 

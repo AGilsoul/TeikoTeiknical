@@ -9,7 +9,7 @@ from scipy import stats
 
 
 def get_baseline_data(condition: str, treatment: str, sample_type: str, connection: sqlite3.Connection) -> tuple:
-    """Returns a DataFrame of all melanoma PBMC samples at baseline where treatment is miraclib.
+    """Returns a DataFrame of all (condition) (sample type) samples at baseline where treatment is (treatment).
     Also returns number of samples per project, responder vs non-responder counts, and male vs female counts
 
     Args:
@@ -21,8 +21,7 @@ def get_baseline_data(condition: str, treatment: str, sample_type: str, connecti
     Returns:
         tuple: DataFrame of all (condition) (sample type) samples at baseline where treatment is (treatment), and number of samples per project, responder vs non-responder counts, and male vs female counts
     """
-    # Big and Ugly
-    # This gets all information pertaining to each sample and population
+    # This gets all information pertaining to each sample
     # Gets the subject and their info, along with sample metadata
     # Only gets responding melanoma PBMC samples at baseline treated with miraclib
     df = pd.read_sql_query(

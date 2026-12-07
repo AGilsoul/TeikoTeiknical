@@ -67,5 +67,5 @@ The subset analysis also answers questions about the subset:
 - How many subjects are male and female.
 
 
-
-
+## Database Design
+![](res/SchemaDiagram.png)

@@ -4,7 +4,7 @@ import pytest
 import load_data
 import pandas as pd
 import sqlite3
-from helpers.data_analysis import cell_prob_mass
+from helpers.data_analysis import cell_prob_mass, u_test
 
 TEST_SUBJECT1 = {
     'subject': 'sbj106',
@@ -139,7 +139,6 @@ class TestsLoadData:
 
 # Contains tests for data_analysis.py
 class TestDataAnalysis:
-
     # Ensures that the pmf data is calculated and gathered correctly
     def test_pmf(self):
         load_data.main()
@@ -156,3 +155,15 @@ class TestDataAnalysis:
 
         connection.close()
 
+    # Tests that two same datasets have no significant difference
+    def test_u_same(self):
+        data = {'group': [1, 2, 3, 4, 5]}
+        result = u_test(data, data)
+        assert not result['group']['significant']
+
+    # Tests that two obviously different datasets have a significant difference
+    def test_u_diff(self):
+        data1 = {'group': [1, 2, 3, 4, 5]}
+        data2 = {'group': [-1, -2, -3, -4, -5]}
+        result = u_test(data1, data2)
+        assert result['group']['significant']

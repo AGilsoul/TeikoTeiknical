@@ -22,13 +22,13 @@ def main():
 
     st.markdown(
         """This is a data overview of all populations in all samples.
-    Each row contains the following:
-    - sample: sample ID
-    - total_count: total cell count in the sample
-    - population: immune cell population name
-    - count: count of cells in population in sample
-    - percentage: relativey frequency of the population in percentage\n
-    Hover over a column and press the three dots to sort by that column, get basic statistics for the column, etc.
+        Each row contains the following:
+        - sample: sample ID
+        - total_count: total cell count in the sample
+        - population: immune cell population name
+        - count: count of cells in population in sample
+        - percentage: relativey frequency of the population in percentage\n
+        Hover over a column and press the three dots to sort by that column, get basic statistics for the column, etc.
     """
     )
 

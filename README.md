@@ -15,6 +15,7 @@ make pipeline
 ```
 ### Starting the Dashboard
 This command starts the dashboard, and provides a link to it in the terminal.
+The link will be http://localhost:8501
 ```
 make dashboard
 ```

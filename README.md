@@ -56,7 +56,7 @@ This page shows an analysis of a subset of the data: all PBMC samples of Melanom
 
 ## Statistical Analysis Details
 ### Statistical Analysis Experiment
-The null hypothesis I chose for the experiment is: there is no significant difference in sample immune cell counts at time_since_treatment_start = 0 for any cell population between subjects who responded and subjects who didn't respond.
+The null hypothesis I chose for the experiment is: there is no significant difference in sample immune cell counts at time_from_treatment_start = 0 for any cell population between subjects who responded and subjects who didn't respond.
 I chose baseline time, because the aim of the test is to see if we can predict subject response based on immune cell counts. If the treatment affects immune cell counts, then using data from after it is administered may influence the conclusions!
 ### Statistical Analysis Test
 Although the data at first appeared normally distributedd, I wasn't convinced that it was close enough, so I chose to use a Mann-Whitney U Test.

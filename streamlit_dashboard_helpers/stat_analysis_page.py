@@ -24,18 +24,18 @@ def main():
     """
     ## Analysis Overview:
     - The aim of this analysis is to see if Melanoma patient response to Miraclib can be predicted by relative frequency of immmune cell populations.
-    - Because we are aiming to predict if they will respond to treatment, all sample immune cell populations are taken at time_since_treatment_start = 0.
+    - Because we are aiming to predict if they will respond to treatment, all sample immune cell populations are taken at time_from_treatment_start = 0.
     - All samples are PBMC.
-    - For this analysis, the null hypothesis is that there is no significant difference in sample immune cell counts at time_since_treatment_start = 0 for any cell population between subjects who responded and subjects who didn't respond.
-    \n## Methods Overview:
+    - For this analysis, the null hypothesis is that there is no significant difference in sample immune cell counts at time_from_treatment_start = 0 for any cell population between subjects who responded and subjects who didn't respond.
+    ## Methods Overview:
     - For each immune cell population, a significant difference is determined through a Mann-Whitney U Test.
     - The level of significance, α, is set to 0.05.
     - Because we do 5 U tests (one for each cell population), the chance of a false-positive increase, so α is adjusted with the Benjamini-Hochberg method.
     - As a result, each test shows a different value of α as intended with Benjamini-Hochberg.
-    \n## Analysis Conclusions:
+    ## Analysis Conclusions:
     - We fail to reject the null hypothesis. For all immune cell populations, the p-value of the statistic test was greater than α.
     - At this point, there isn't evidence to say there is a significant difference between responders and non-responders in any immune cell population.
-    \n## Plot Overview:
+    ## Plot Overview:
     - The boxplots shown in these figures take data from the relative frequencies for each immune cell population.
     - Each figure compares the relative frequency boxplots of subjects who responded to treatment vs those who didn't.
     """
